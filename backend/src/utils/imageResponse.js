@@ -16,7 +16,22 @@ const loadSharp = async () => {
 // Bounded LRU memory cache + tmp disk cache so repeated image hits skip Supabase completely
 const MAX_CACHE_ENTRIES = 120;
 const imageCache = new Map();
+const versionMap = new Map();
 const DISK_CACHE_DIR = path.join(os.tmpdir(), 'samikaran-img-cache');
+
+export const bumpImageVersion = (resource, id) => {
+  versionMap.set(`${resource}_${id}`, String(Date.now()));
+};
+
+export const getImageVersion = (resource, id, fallbackDate) => {
+  const key = `${resource}_${id}`;
+  if (versionMap.has(key)) return versionMap.get(key);
+  if (fallbackDate) {
+    const ts = new Date(fallbackDate).getTime();
+    if (Number.isFinite(ts)) return String(ts);
+  }
+  return '1';
+};
 
 const ensureDiskDir = () => {
   try {

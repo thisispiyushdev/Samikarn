@@ -39,7 +39,7 @@ const Projects = () => {
   }
 
   return (
-    <div className="pt-32 pb-24 min-h-screen bg-[#fbfbfd]">
+    <div className="pt-14 sm:pt-20 md:pt-28 pb-16 md:pb-24 min-h-screen bg-[#fbfbfd]">
       <SEO
         title="Projects - Samikaran"
         description="Explore Samikaran's active projects, publications, and upcoming updates."
@@ -48,12 +48,12 @@ const Projects = () => {
       <div className="container mx-auto px-4 max-w-7xl">
          
          {/* Page Header */}
-         <div className="text-center mb-24">
+         <div className="text-center mb-12 md:mb-24">
             <motion.span initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="text-primary font-black uppercase tracking-[0.3em] text-xs mb-4 block">
               Global Operations
             </motion.span>
-            <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-5xl md:text-7xl font-black text-gray-900 tracking-tighter mb-6">
-              OUR <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">IMPACT</span>
+            <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-3xl sm:text-5xl md:text-7xl font-black text-gray-900 tracking-tighter mb-6">
+              OUR <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-[#b38200]">IMPACT</span>
             </motion.h1>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="text-gray-500 font-bold text-lg max-w-2xl mx-auto leading-relaxed">
               Explore our active projects, review our publications, and stay aligned with our future updates.
@@ -61,7 +61,7 @@ const Projects = () => {
          </div>
 
          {/* Projects Section */}
-         <div className="mb-32">
+         <div className="mb-16 md:mb-28">
             <div className="flex items-center gap-4 mb-12">
                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><FolderHeart size={24} /></div>
                <h2 className="text-3xl font-black text-gray-900 tracking-tighter">Active Projects</h2>

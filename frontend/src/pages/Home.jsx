@@ -129,8 +129,8 @@ const Home = () => {
       <ImpactStats stats={impactStats} />
 
       {/* Quick About */}
-      <section className="py-10 md:py-24 bg-white">
-        <div className="container mx-auto px-4 grid md:grid-cols-2 gap-16 items-center">
+      <section className="py-12 md:py-24 bg-white">
+        <div className="container mx-auto px-4 grid md:grid-cols-2 gap-8 md:gap-16 items-center">
           <div className="relative">
             <div className="w-full h-full rounded-xl overflow-hidden relative shadow-2xl flex items-center justify-center bg-[#fdf9ee] group">
               <img
@@ -187,7 +187,7 @@ const Home = () => {
       {/* Playbook Event Modal */}
       <AnimatePresence>
         {selectedEvent && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10 pointer-events-none">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 md:p-10 pointer-events-none">
             {/* Background Blur Overlay */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -198,12 +198,12 @@ const Home = () => {
               onClick={closeModal}
             />
 
-            <div className="container mx-auto h-full flex flex-col items-center justify-center p-4 z-10 pointer-events-auto">
+            <div className="container mx-auto h-full flex flex-col items-center justify-center p-2 sm:p-4 z-10 pointer-events-auto">
               {/* Close button at top right corner */}
               <button
                 onClick={closeModal}
                 aria-label="Close modal"
-                className="absolute top-6 right-6 md:top-10 md:right-10 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all z-[110] backdrop-blur-md border border-white/20"
+                className="absolute top-4 right-4 md:top-10 md:right-10 w-11 h-11 md:w-12 md:h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all z-[110] backdrop-blur-md border border-white/20"
               >
                 <X size={24} />
               </button>
@@ -236,7 +236,7 @@ const Home = () => {
 
                   {/* Navigation Arrows */}
                   {allImages.length > 1 && (
-                    <div className="absolute inset-0 flex items-center justify-between px-4 md:px-6 opacity-0 group-hover:opacity-100 transition-opacity z-[100] pointer-events-none">
+                    <div className="absolute inset-0 flex items-center justify-between px-2 sm:px-4 md:px-6 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-[100] pointer-events-none">
                       <button
                         aria-label="Previous image"
                         onClick={prevImg}
@@ -295,26 +295,26 @@ const Home = () => {
       <Testimonials />
 
       {/* CTA */}
-      <section className="py-10 md:py-24 bg-secondary relative overflow-hidden">
+      <section className="py-12 md:py-24 bg-secondary relative overflow-hidden">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white to-transparent" />
         <div className="container mx-auto px-4 text-center relative z-10">
-          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-8">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mb-6 md:mb-8">
             Join the Journey of Empowerment
           </h2>
-          <p className="text-xl text-gray-800 mb-10 max-w-2xl mx-auto">
+          <p className="text-base sm:text-xl text-gray-800 mb-8 md:mb-10 max-w-2xl mx-auto">
             Your support can bring new hope, new opportunities, and a brighter
             tomorrow.
           </p>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-3 sm:gap-4 justify-center">
             <Link
               to="/contact"
-              className="bg-gray-900 text-white px-8 py-4 rounded-full font-bold shadow-lg hover:bg-gray-800 transition-colors"
+              className="bg-gray-900 text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-full font-bold shadow-lg hover:bg-gray-800 transition-colors"
             >
               Become a Volunteer
             </Link>
             <Link
               to="/donate"
-              className="bg-white text-gray-900 px-8 py-4 rounded-full font-bold shadow-lg hover:bg-gray-100 transition-colors"
+              className="bg-white text-gray-900 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full font-bold shadow-lg hover:bg-gray-100 transition-colors"
             >
               Make a Donation
             </Link>

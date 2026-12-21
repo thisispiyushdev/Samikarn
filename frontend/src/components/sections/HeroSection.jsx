@@ -144,14 +144,14 @@ const HeroSection = () => {
         <div className="hero-element flex gap-4 md:gap-6 flex-wrap justify-center">
           <Link
             to="/donate"
-            className="flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-10 py-4 rounded-full font-bold text-sm tracking-widest uppercase hover:scale-105 transition-all shadow-lg hover:shadow-xl"
+            className="flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-7 sm:px-10 py-3.5 sm:py-4 rounded-full font-bold text-sm tracking-widest uppercase hover:scale-105 transition-all shadow-lg hover:shadow-xl"
           >
             <Heart size={18} fill="currentColor" aria-hidden="true" />
             <span>Donate</span>
           </Link>
           <Link
             to="/about"
-            className="bg-black/35 backdrop-blur-md border border-white/60 text-white px-10 py-4 rounded-full font-bold text-sm tracking-widest uppercase hover:bg-black/50 transition-all shadow-lg"
+            className="bg-black/35 backdrop-blur-md border border-white/60 text-white px-7 sm:px-10 py-3.5 sm:py-4 rounded-full font-bold text-sm tracking-widest uppercase hover:bg-black/50 transition-all shadow-lg"
           >
             Learn More
           </Link>
@@ -169,8 +169,8 @@ const HeroSection = () => {
                   aria-label={`Show slide ${dotNum + 1}`}
                   aria-pressed={active}
                   onClick={() => setCurrentHeroIdx(slideIdx)}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    active ? 'w-8 bg-secondary' : 'w-2 bg-white/50 hover:bg-white/80'
+                  className={`h-2.5 rounded-full transition-all duration-300 ${
+                    active ? 'w-8 bg-secondary' : 'w-2.5 bg-white/50 hover:bg-white/80'
                   }`}
                 />
               );

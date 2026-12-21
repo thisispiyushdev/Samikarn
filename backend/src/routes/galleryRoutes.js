@@ -5,7 +5,7 @@ import { listGallery, getGalleryImage, createGallery, updateGallery, deleteGalle
 
 const router = express.Router();
 
-router.get('/', cacheMiddleware(300), listGallery);
+router.get('/', cacheMiddleware(900), listGallery);
 router.get('/:id/image', getGalleryImage);
 router.post('/', requireAuth, clearCache('/api/gallery'), createGallery);
 router.put('/:id', requireAuth, clearCache('/api/gallery'), updateGallery);

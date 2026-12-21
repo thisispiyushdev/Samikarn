@@ -92,11 +92,11 @@ const Impact = () => {
         path="/impact"
       />
       {/* Programs and Journey */}
-      <section className="bg-gray-900 py-10 md:py-24 text-white">
-        <div className="max-w-7xl mx-auto px-6 md:px-12">
-          <div className="text-center mb-16">
+      <section className="bg-gray-900 py-12 md:py-24 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
+          <div className="text-center mb-12 md:mb-16">
             
-            <h1 className="text-5xl text-[#b6d96a] font-bold mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl text-[#b6d96a] font-bold mb-6">
               Our Journey & Programs
             </h1>
             <p className="text-gray-300 text-lg max-w-3xl mx-auto leading-relaxed">
@@ -107,13 +107,13 @@ const Impact = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-12 mt-16">
+          <div className="grid md:grid-cols-2 gap-6 md:gap-12 mt-10 md:mt-16">
             {/* Baat-Cheet */}
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              className="bg-white/5 p-8 rounded-xl border border-white/10"
+              className="bg-white/5 p-6 sm:p-8 rounded-xl border border-white/10"
             >
               <h4 className="text-3xl font-bold text-secondary mb-4">
                 Baat-Cheet
@@ -144,7 +144,7 @@ const Impact = () => {
               initial={{ opacity: 0, x: 20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              className="bg-white/5 p-8 rounded-xl border border-white/10"
+              className="bg-white/5 p-6 sm:p-8 rounded-xl border border-white/10"
             >
               <h2 className="text-3xl font-bold text-[#b6d96a] mb-4">
                 Sahi Manzil
@@ -195,15 +195,15 @@ const Impact = () => {
       </section>
 
       {/* Upcoming & Stats */}
-      <section className="py-10 md:py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-6 md:px-12 grid md:grid-cols-12 gap-12">
+      <section className="py-12 md:py-24 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 grid md:grid-cols-12 gap-10 md:gap-12">
           <div className="md:col-span-5">
-            <h3 className="text-4xl font-bold text-gray-900 mb-8">
+            <h3 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 md:mb-8">
               Our Impact
             </h3>
-            <div className="space-y-8">
+            <div className="space-y-6 md:space-y-8">
               <div>
-                <h4 className="text-5xl font-black text-primary mb-2">
+                <h4 className="text-4xl sm:text-5xl font-black text-primary mb-2">
                   {impactStats.studentsReached || "1650+"}
                 </h4>
                 <p className="text-xl font-bold text-gray-900 mb-1">
@@ -215,7 +215,7 @@ const Impact = () => {
                 </p>
               </div>
               <div>
-                <h4 className="text-5xl font-black text-[#9a7200] mb-2">
+                <h4 className="text-4xl sm:text-5xl font-black text-[#9a7200] mb-2">
                   {impactStats.institutions || "14+"}
                 </h4>
                 <p className="text-xl font-bold text-gray-900 mb-1">
@@ -226,7 +226,7 @@ const Impact = () => {
                 </p>
               </div>
               <div>
-                <h4 className="text-5xl font-black text-accent mb-2">
+                <h4 className="text-4xl sm:text-5xl font-black text-accent mb-2">
                   {impactStats.workshops || "20+"}
                 </h4>
                 <p className="text-xl font-bold text-gray-900 mb-1">
@@ -240,8 +240,8 @@ const Impact = () => {
             </div>
           </div>
 
-          <div className="md:col-span-7 space-y-8">
-            <h3 className="text-4xl font-bold text-gray-900 mb-8">
+          <div className="md:col-span-7 space-y-6 md:space-y-8">
+            <h3 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 md:mb-8">
               Upcoming Initiatives
             </h3>
 
@@ -249,7 +249,7 @@ const Impact = () => {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-white p-8 rounded-xl shadow-sm border border-gray-100"
+              className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-gray-100"
             >
               <h4 className="text-2xl font-bold text-gray-900 mb-3">
                 Baat-Cheet Activity Booklet
@@ -299,14 +299,14 @@ const Impact = () => {
       </section>
       {/* Active Mission & Projects */}
       {liveProjects.length > 0 && (
-        <section className="py-10 md:py-20 bg-white">
-          <div className="max-w-7xl mx-auto px-6 md:px-12">
-            <div className="text-center mb-16">
-              <h3 className="text-5xl text-primary font-bold mb-6">
+        <section className="py-12 md:py-20 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
+            <div className="text-center mb-10 md:mb-16">
+              <h3 className="text-3xl sm:text-4xl md:text-5xl text-primary font-bold mb-4 md:mb-6">
                 Our Projects
               </h3>
             </div>
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {liveProjects.map((project) => (
                 <div
                   key={project._id || project.id}
@@ -343,17 +343,17 @@ const Impact = () => {
 
       {/* Publications & Reports */}
       {liveReports.length > 0 && (
-        <section className="py-10 md:py-24 bg-gray-50 border-t border-gray-100">
-          <div className="max-w-7xl mx-auto px-6 md:px-12">
-            <div className="text-center mb-16">
-              <h2 className="text-sm font-bold text-secondary uppercase tracking-widest mb-2">
+        <section className="py-12 md:py-24 bg-gray-50 border-t border-gray-100">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
+            <div className="text-center mb-10 md:mb-16">
+              <h2 className="text-sm font-bold text-[#9a7200] uppercase tracking-widest mb-2">
                 Resources
               </h2>
-              <h3 className="text-4xl font-bold mb-6">
+              <h3 className="text-3xl sm:text-4xl font-bold mb-4 md:mb-6">
                 Publications & Reports
               </h3>
             </div>
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {liveReports.map((report) => (
                 <div
                   key={report._id || report.id}

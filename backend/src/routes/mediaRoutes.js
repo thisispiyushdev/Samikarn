@@ -5,7 +5,7 @@ import { listMedia, getMediaImage, createMedia, updateMedia, deleteMedia } from 
 
 const router = express.Router();
 
-router.get('/', cacheMiddleware(300), listMedia);
+router.get('/', cacheMiddleware(900), listMedia);
 router.get('/:id/image', getMediaImage);
 router.post('/', requireAuth, clearCache('/api/media'), createMedia);
 router.put('/:id', requireAuth, clearCache('/api/media'), updateMedia);

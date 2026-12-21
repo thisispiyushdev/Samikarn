@@ -5,7 +5,7 @@ import { listProjects, getProject, getProjectImage, getProjectGalleryImage, crea
 
 const router = express.Router();
 
-router.get('/', cacheMiddleware(300), listProjects);
+router.get('/', cacheMiddleware(900), listProjects);
 router.get('/:id/image', getProjectImage);
 router.get('/:id/gallery/:index', getProjectGalleryImage);
 router.get('/:id', getProject);

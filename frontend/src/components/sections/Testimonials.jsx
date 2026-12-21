@@ -61,8 +61,8 @@ const Testimonials = () => {
   return (
     <section className="py-10 md:py-24 bg-gray-50 overflow-hidden relative">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-primary/5 rounded-full blur-3xl z-0 pointer-events-none" />
-      <div className="container mx-auto px-4 relative z-10 text-center mb-16">
-        <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">Voices of Impact</h2>
+      <div className="container mx-auto px-4 relative z-10 text-center mb-10 md:mb-16">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mb-4 md:mb-6">Voices of Impact</h2>
         <p className="text-gray-600 max-w-2xl mx-auto">
           Read the stories of transformation and growth from the individuals we have worked with.
         </p>
@@ -70,7 +70,7 @@ const Testimonials = () => {
 
       <div className="relative max-w-7xl mx-auto px-4">
         {/* Marquee Columns Container with CSS Mask for smooth top/bottom blur */}
-        <div className="flex gap-6 justify-center h-[700px] overflow-hidden group [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_90%,transparent)]">
+        <div className="flex gap-6 justify-center h-[520px] md:h-[700px] overflow-hidden group [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_90%,transparent)]">
           
           {/* Column 1: Downward */}
           {col1.length > 0 && (

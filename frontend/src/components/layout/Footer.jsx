@@ -34,7 +34,7 @@ const Footer = () => {
   return (
     <footer className="bg-gray-900 text-white pt-16 pb-8 border-t-4 border-secondary">
         <div className="container mx-auto px-4 md:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 mb-12">
                 <div>
                     <h3 className="text-2xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">SAMIKARAN</h3>
                     <p className="text-gray-400 mb-6 leading-relaxed">
@@ -126,7 +126,7 @@ const Footer = () => {
                     initial={{ opacity: 0, y: 50, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                    className="fixed bottom-10 right-10 z-[100] flex items-center gap-4 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-2xl min-w-[320px] text-white"
+                    className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-8 sm:bottom-8 z-[100] flex items-center gap-4 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-2xl sm:min-w-[320px] sm:max-w-md text-white"
                 >
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center ${toast.type === 'success' ? 'bg-primary/20 text-primary' : 'bg-red-500/20 text-red-500'}`}>
                         {toast.type === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}

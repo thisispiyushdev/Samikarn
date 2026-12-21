@@ -61,7 +61,7 @@ export default function ShareCardModal({ isOpen, onClose }) {
             className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden z-10 flex flex-col max-h-[92vh]"
           >
             {/* Modal Header */}
-            <div className="p-6 pb-4 flex items-center justify-between border-b border-gray-100">
+            <div className="p-4 sm:p-6 pb-4 flex items-center justify-between border-b border-gray-100">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                   <Share2 size={20} />
@@ -81,7 +81,7 @@ export default function ShareCardModal({ isOpen, onClose }) {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-6">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6">
               {/* Card Preview */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -107,24 +107,27 @@ export default function ShareCardModal({ isOpen, onClose }) {
               {/* Social Share Buttons */}
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Share Directly</span>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   <button
+                    type="button"
                     onClick={shareWhatsApp}
-                    className="flex flex-col sm:flex-row items-center justify-center gap-2 p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm transition-all border border-emerald-200/60"
+                    className="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-2.5 sm:p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs sm:text-sm transition-all border border-emerald-200/60"
                   >
                     <MessageCircle size={18} />
                     <span>WhatsApp</span>
                   </button>
                   <button
+                    type="button"
                     onClick={shareTwitter}
-                    className="flex flex-col sm:flex-row items-center justify-center gap-2 p-3.5 rounded-2xl bg-gray-900 hover:bg-black text-white font-bold text-sm transition-all"
+                    className="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-2.5 sm:p-3.5 rounded-2xl bg-gray-900 hover:bg-black text-white font-bold text-xs sm:text-sm transition-all"
                   >
                     <Twitter size={18} />
                     <span>X (Twitter)</span>
                   </button>
                   <button
+                    type="button"
                     onClick={shareLinkedIn}
-                    className="flex flex-col sm:flex-row items-center justify-center gap-2 p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm transition-all border border-blue-200/60"
+                    className="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-2.5 sm:p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs sm:text-sm transition-all border border-blue-200/60"
                   >
                     <Linkedin size={18} />
                     <span>LinkedIn</span>
@@ -139,12 +142,14 @@ export default function ShareCardModal({ isOpen, onClose }) {
                   <input
                     type="text"
                     readOnly
+                    aria-label="Shareable page link"
                     value={shareUrl}
-                    className="flex-1 bg-transparent px-3 text-sm text-gray-700 font-medium outline-none"
+                    className="flex-1 min-w-0 bg-transparent px-3 text-xs sm:text-sm text-gray-700 font-medium outline-none"
                   />
                   <button
+                    type="button"
                     onClick={handleCopy}
-                    className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm ${
+                    className={`shrink-0 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm ${
                       copied
                         ? 'bg-emerald-600 text-white'
                         : 'bg-primary text-white hover:bg-primary/90'

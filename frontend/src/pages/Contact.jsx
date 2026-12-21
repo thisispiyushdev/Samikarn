@@ -81,17 +81,17 @@ const Contact = () => {
       />
       <div className="container mx-auto px-4">
         {/* Header */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-10 md:mb-16">
           <div className="inline-block px-4 py-2 bg-primary/20 rounded-full text-primary font-semibold mb-4">Contact Us</div>
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Get in Touch</h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mb-4">Get in Touch</h1>
+          <p className="text-base sm:text-xl text-gray-600 max-w-2xl mx-auto">
             Have questions about our programs or want to volunteer? We'd love to hear from you.
           </p>
         </div>
         
         <div className="grid md:grid-cols-2 gap-12 max-w-6xl mx-auto items-start">
            {/* Contact Info */}
-           <div className="bg-white p-8 md:p-10 rounded-xl shadow-xl h-fit">
+           <div className="bg-white p-5 sm:p-8 md:p-10 rounded-xl shadow-xl h-fit">
               <h2 className="text-2xl font-bold mb-8 text-gray-900 border-b pb-4">Contact Information</h2>
               <div className="space-y-8">
                  <div className="flex items-start gap-4 group">
@@ -127,7 +127,7 @@ const Contact = () => {
            </div>
 
            {/* Form */}
-           <div className="bg-white p-8 md:p-10 rounded-xl shadow-xl">
+           <div className="bg-white p-5 sm:p-8 md:p-10 rounded-xl shadow-xl">
               <h2 className="text-2xl font-bold mb-6 text-gray-900">Send us a Message</h2>
               <form className="space-y-6" onSubmit={handleSubmit}>
                  {status.message && (
@@ -171,7 +171,7 @@ const Contact = () => {
                             aria-label="Country Code"
                             selectedKey={formData.countryCode}
                             onSelectionChange={(key) => setFormData({ ...formData, countryCode: key })}
-                            className="w-[120px]"
+                            className="w-[106px] sm:w-[120px] shrink-0"
                         >
                             <Select.Item id="+91">🇮🇳 +91</Select.Item>
                             <Select.Item id="+1">🇺🇸 +1</Select.Item>
@@ -189,7 +189,7 @@ const Contact = () => {
                             onChange={(val) => setFormData({ ...formData, phone: val })}
                             placeholder="Enter mobile number" 
                             isRequired
-                            className="flex-1"
+                            className="flex-1 min-w-0"
                         />
                     </div>
                  </div>

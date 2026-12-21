@@ -66,17 +66,17 @@ const ProjectDetail = () => {
     return (
         <main className="min-h-screen bg-gray-50 text-gray-900 font-sans selection:bg-primary/20 selection:text-primary">
             {/* Header Section */}
-            <section className="relative w-full pt-[20vh] pb-[10vh] px-5 md:px-10 flex flex-col items-center justify-center text-center bg-white border-b border-gray-100">
-                <Link to="/impact" className="absolute top-8 left-8 md:left-12 flex items-center gap-2 text-gray-500 hover:text-primary transition-colors font-bold text-sm uppercase tracking-widest z-10">
+            <section className="relative w-full pt-20 sm:pt-24 md:pt-[18vh] pb-12 md:pb-[10vh] px-4 sm:px-6 md:px-10 flex flex-col items-center justify-center text-center bg-white border-b border-gray-100">
+                <Link to="/impact" className="absolute top-5 left-4 md:top-8 md:left-12 flex items-center gap-2 text-gray-600 hover:text-primary transition-colors font-bold text-xs sm:text-sm uppercase tracking-widest z-10">
                     <ArrowLeft size={16} /> Back
                 </Link>
                 
-                <p className="text-sm font-bold uppercase tracking-widest text-primary mb-6">Our Mission</p>
-                <h1 className="font-black text-6xl md:text-8xl leading-[0.9] tracking-tighter mb-10 text-gray-900 drop-shadow-sm max-w-6xl mx-auto">
+                <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-primary mb-4 md:mb-6">Our Mission</p>
+                <h1 className="font-black text-3xl sm:text-5xl md:text-7xl lg:text-8xl leading-[0.95] tracking-tighter mb-8 md:mb-10 text-gray-900 drop-shadow-sm max-w-6xl mx-auto">
                     {project.title}
                 </h1>
                 
-                <div className="w-full max-w-5xl flex flex-row flex-wrap justify-center gap-8 md:gap-14 border-t border-gray-200 py-10 text-center">
+                <div className="w-full max-w-5xl flex flex-row flex-wrap justify-center gap-6 md:gap-14 border-t border-gray-200 py-6 md:py-10 text-center">
                     <div className="min-w-[100px]">
                         <span className="block text-xs uppercase tracking-widest text-gray-400 mb-2 font-bold">Status</span>
                         <span className="font-bold text-gray-900 text-lg">{project.status || 'Active'}</span>
@@ -103,12 +103,12 @@ const ProjectDetail = () => {
             </section>
 
             {/* Cover Image Section */}
-            <section className="w-full px-5 md:px-10 mb-20 -mt-10 relative z-10">
+            <section className="w-full px-4 sm:px-6 md:px-10 mb-12 md:mb-20 -mt-6 md:-mt-10 relative z-10">
                 <motion.div 
                     initial={{ opacity: 0, y: 40 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                    className="relative w-full aspect-[21/9] md:aspect-video rounded-[2rem] overflow-hidden shadow-2xl bg-gray-900 cursor-pointer group"
+                    className="relative w-full aspect-video rounded-2xl md:rounded-[2rem] overflow-hidden shadow-2xl bg-gray-900 cursor-pointer group"
                     onClick={() => openLightbox(0)}
                 >
                     <img loading="lazy" 
@@ -150,15 +150,15 @@ const ProjectDetail = () => {
                                     whileInView={{ opacity: 1, y: 0, scale: 1 }}
                                     viewport={{ margin: "-200px" }}
                                     transition={{ duration: 0.5 }}
-                                    className="absolute w-[90vw] md:w-[60vw] aspect-[16/9] flex flex-col items-center justify-center bg-[#1a1a1a] rounded-[2rem] border border-white/10 shadow-2xl p-10 text-center"
+                                    className="absolute w-[92vw] md:w-[60vw] aspect-[4/3] sm:aspect-[16/9] flex flex-col items-center justify-center bg-[#1a1a1a] rounded-[2rem] border border-white/10 shadow-2xl p-6 md:p-10 text-center"
                                     style={{ 
                                         zIndex: i, 
                                         transform: `rotate(${(i % 2 === 0 ? 1 : -1) * ((i * 1.5) + 1)}deg)`,
                                         top: `calc(10vh + ${i * 20}px)`
                                     }}
                                 >
-                                    <CheckCircle size={48} className="text-primary mb-6 opacity-50" />
-                                    <div className="text-6xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-r from-primary to-yellow-400 mb-4 drop-shadow-lg">
+                                    <CheckCircle size={40} className="text-[#b6d96a] mb-4 md:mb-6 opacity-70" />
+                                    <div className="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#a8cb5c] to-yellow-300 mb-3 md:mb-4 drop-shadow-lg">
                                         {stat.value}
                                     </div>
                                     <div className="text-xl md:text-3xl font-bold uppercase tracking-widest text-white/80">
@@ -315,8 +315,8 @@ const ProjectDetail = () => {
                 <Link to="/donate" className="group flex flex-col items-center gap-4">
                     <span className="text-sm font-bold uppercase tracking-widest text-gray-400 group-hover:text-primary transition-colors">Inspired by this?</span>
                     <div className="flex items-center gap-2">
-                        <span className="text-4xl md:text-6xl font-black group-hover:text-primary transition-colors text-gray-900">Support a Cause</span>
-                        <Heart className="w-8 h-8 md:w-12 md:h-12 group-hover:text-primary group-hover:scale-110 transition-all text-gray-900" />
+                        <span className="text-2xl sm:text-4xl md:text-6xl font-black group-hover:text-primary transition-colors text-gray-900">Support a Cause</span>
+                        <Heart className="w-6 h-6 sm:w-8 sm:h-8 md:w-12 md:h-12 group-hover:text-primary group-hover:scale-110 transition-all text-gray-900" />
                     </div>
                 </Link>
             </section>

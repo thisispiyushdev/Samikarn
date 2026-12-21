@@ -34,7 +34,7 @@ const Navbar = () => {
     >
       <div className="max-w-7xl mx-auto w-full px-4 md:px-8 h-16 md:h-20 flex items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center justify-center group shrink-0 h-16 md:h-20 w-48 md:w-64 overflow-hidden" onClick={() => dispatch(closeMobileMenu())}>
+        <Link to="/" className="flex items-center justify-center group shrink-0 h-16 md:h-20 w-36 sm:w-48 md:w-64 overflow-hidden" onClick={() => dispatch(closeMobileMenu())}>
             <img src={logo} alt="Samikaran Logo" width="256" height="320" className="w-[85%] mt-4 md:mt-6 md:w-[100%] max-w-[100%] h-auto object-contain origin-center transition-transform duration-300 group-hover:scale-105" />
         </Link>
         
@@ -91,7 +91,7 @@ const Navbar = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden absolute top-20 left-0 w-full bg-white border-b border-gray-100 shadow-lg p-4 flex flex-col gap-3"
+            className="md:hidden absolute top-16 md:top-20 left-0 w-full bg-white border-b border-gray-100 shadow-lg p-4 flex flex-col gap-3 max-h-[calc(100dvh-4rem)] overflow-y-auto"
         >
              {navLinks.map((link) => (
                 <Link 

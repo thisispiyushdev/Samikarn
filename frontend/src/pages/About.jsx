@@ -69,9 +69,9 @@ const FAQItem = ({ faq, isOpen, toggle }) => {
         type="button"
         aria-expanded={isOpen}
         onClick={toggle}
-        className="w-full text-left px-8 py-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group"
+        className="w-full text-left px-5 sm:px-8 py-4 sm:py-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group"
       >
-        <span className="font-black text-gray-900 text-lg pr-8 group-hover:text-primary transition-colors">
+        <span className="font-black text-gray-900 text-base sm:text-lg pr-4 sm:pr-8 group-hover:text-primary transition-colors">
           {faq.q}
         </span>
         <div
@@ -89,7 +89,7 @@ const FAQItem = ({ faq, isOpen, toggle }) => {
             transition={{ duration: 0.3 }}
             className="overflow-hidden bg-gray-50/50"
           >
-            <div className="px-8 pb-8 text-gray-600 leading-relaxed border-t border-gray-100 pt-6 text-lg font-medium">
+            <div className="px-5 sm:px-8 pb-6 sm:pb-8 text-gray-600 leading-relaxed border-t border-gray-100 pt-4 sm:pt-6 text-base sm:text-lg font-medium">
               {faq.a}
             </div>
           </motion.div>
@@ -125,7 +125,7 @@ const About = () => {
         path="/about"
       />
       {/* Hero Section */}
-      <section className="relative h-[60vh] flex items-center justify-center overflow-hidden">
+      <section className="relative h-[42vh] sm:h-[52vh] md:h-[60vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img
             loading="lazy"
@@ -137,8 +137,8 @@ const About = () => {
       </section>
 
       {/* About & Problem Section */}
-      <section className="py-20 px-6 md:px-12 max-w-7xl mx-auto">
-        <div className="grid md:grid-cols-2 gap-16 items-center">
+      <section className="py-12 md:py-20 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center">
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -164,7 +164,7 @@ const About = () => {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
-            className="relative w-4/5 lg:w-3/4 mx-auto"
+            className="relative w-full sm:w-4/5 lg:w-3/4 mx-auto"
           >
             <div className="absolute -inset-4 bg-secondary/20 rounded-2xl transform rotate-3"></div>
             <img
@@ -178,16 +178,16 @@ const About = () => {
       </section>
 
       {/* Mission & Vision Section */}
-      <section className="bg-gray-50 py-20 px-6 md:px-12">
-        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-12">
+      <section className="bg-gray-50 py-12 md:py-20 px-4 sm:px-6 md:px-12">
+        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-8 md:gap-12">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="bg-white p-10 rounded-xl shadow-sm border border-gray-100"
+            className="bg-white p-6 sm:p-10 rounded-xl shadow-sm border border-gray-100"
           >
-            <Target className="w-12 h-12 text-primary mb-6" />
-            <h3 className="text-3xl font-bold text-gray-900 mb-4">
+            <Target className="w-10 h-10 sm:w-12 sm:h-12 text-primary mb-5 sm:mb-6" />
+            <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">
               Our Mission
             </h3>
             <p className="text-gray-600 text-lg leading-relaxed">
@@ -201,10 +201,10 @@ const About = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.2 }}
-            className="bg-white p-10 rounded-xl shadow-sm border border-gray-100"
+            className="bg-white p-6 sm:p-10 rounded-xl shadow-sm border border-gray-100"
           >
-            <Sunrise className="w-12 h-12 text-secondary mb-6" />
-            <h3 className="text-3xl font-bold text-gray-900 mb-4">
+            <Sunrise className="w-10 h-10 sm:w-12 sm:h-12 text-[#b38200] mb-5 sm:mb-6" />
+            <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">
               Our Vision
             </h3>
             <p className="text-gray-600 text-lg leading-relaxed">
@@ -216,7 +216,7 @@ const About = () => {
       </section>
 
       {/* Focus Areas Section */}
-      <section className="py-10 md:py-20 max-w-7xl mx-auto px-6 md:px-12">
+      <section className="py-10 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         <div className="text-center mb-16">
           <h3 className="text-4xl font-bold text-primary mb-4">Focus Areas</h3>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
@@ -338,12 +338,12 @@ const About = () => {
 
       {/* FAQ Section */}
       <section className="py-10 md:py-24 bg-gray-50/50 border-t border-gray-100">
-        <div className="max-w-4xl mx-auto px-6 md:px-12">
-          <div className="text-center mb-16">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 md:px-12">
+          <div className="text-center mb-10 md:mb-16">
             <h2 className="text-sm font-bold text-primary uppercase tracking-widest mb-2">
               Have Questions?
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black text-gray-900 mb-6 tracking-tight">
+            <h3 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-4 md:mb-6 tracking-tight">
               Frequently Asked Questions
             </h3>
             <p className="text-gray-500 text-lg">

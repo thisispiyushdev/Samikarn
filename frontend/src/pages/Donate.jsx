@@ -2,6 +2,7 @@ import React from "react";
 import { Heart, CreditCard, Gift, CheckCircle, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import SEO from "../components/SEO";
+import { cachedFetch } from "../utils/cachedFetch";
 
 const Donate = () => {
   const [customAmount, setCustomAmount] = React.useState("");
@@ -40,7 +41,12 @@ const Donate = () => {
     };
     document.addEventListener("keydown", handleKeyDown);
 
-    // 3. In production only, clear console and override to prevent logging sensitive details
+    // 3. Restore console methods cleanly on unmount
+    const origLog = console.log;
+    const origWarn = console.warn;
+    const origError = console.error;
+    const origInfo = console.info;
+    const origTable = console.table;
     if (import.meta.env.PROD) {
       const noop = () => {};
       console.log = noop;
@@ -51,23 +57,28 @@ const Donate = () => {
       setTimeout(console.clear, 10);
     }
 
-    // 4. Ensure session storage doesn't hold anything sensitive from this page
-    sessionStorage.clear();
-
     return () => {
       document.removeEventListener("contextmenu", handleContextMenu);
       document.removeEventListener("keydown", handleKeyDown);
+      console.log = origLog;
+      console.warn = origWarn;
+      console.error = origError;
+      console.info = origInfo;
+      console.table = origTable;
     };
   }, []);
 
   React.useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/causes`)
+    const applyCauses = (data) => {
+      if (data?.success && Array.isArray(data.causes)) {
+        setPrograms(data.causes.filter((c) => c.is_active));
+      }
+    };
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/causes`, {
+      onRevalidate: applyCauses,
+    })
       .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setPrograms(data.causes.filter((c) => c.is_active));
-        }
-      })
+      .then(applyCauses)
       .catch(() => {});
   }, []);
 
@@ -270,19 +281,19 @@ const Donate = () => {
         path="/donate"
       />
       {/* Header */}
-      <div className="bg-primary text-white py-16 text-center rounded-b-[3rem] shadow-xl relative overflow-hidden">
+      <div className="bg-primary text-white py-12 sm:py-16 text-center rounded-b-[2rem] sm:rounded-b-[3rem] shadow-xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-black/10" />
         <div className="absolute -top-24 -right-24 w-64 h-64 bg-secondary rounded-full blur-3xl opacity-30" />
         <div className="container mx-auto px-4 relative z-10">
-          <h1 className="text-5xl font-bold mb-4">Make a Difference</h1>
-          <p className="text-xl text-white/80 max-w-2xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4">Make a Difference</h1>
+          <p className="text-base sm:text-xl text-white/90 max-w-2xl mx-auto">
             Your small contribution can create a massive impact.
           </p>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 -mt-10">
-        <div className="bg-white p-8 rounded-xl shadow-xl max-w-4xl mx-auto border border-gray-100">
+      <div className="container mx-auto px-4 -mt-8 sm:-mt-10">
+        <div className="bg-white p-5 sm:p-8 rounded-xl shadow-xl max-w-4xl mx-auto border border-gray-100">
           {formMessage.text && (
             <div
               className={`mb-8 p-4 rounded-xl border font-medium flex items-center gap-3 ${formMessage.type === "success" ? "bg-green-50 border-green-200 text-green-700" : "bg-red-50 border-red-200 text-red-700"}`}
@@ -298,7 +309,7 @@ const Donate = () => {
             </div>
           )}
 
-          <div className="mb-10 p-6 bg-gray-50 rounded-xl border border-gray-100">
+          <div className="mb-8 sm:mb-10 p-4 sm:p-6 bg-gray-50 rounded-xl border border-gray-100">
             <h3 className="text-xl font-bold text-gray-800 mb-4">
               1. Your Details
             </h3>
@@ -382,7 +393,7 @@ const Donate = () => {
           <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">
             2. Support a worthy cause.
           </h2>
-          <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8">
             {programs.map((prog) => (
               <div
                 key={prog.id}
@@ -405,20 +416,22 @@ const Donate = () => {
 
           <div className="text-center">
             <p className="text-gray-500 mb-6">Or enter a custom amount</p>
-            <div className="flex gap-4 justify-center max-w-md mx-auto mb-8">
-              <span className="p-4 bg-gray-100 rounded-l-xl font-bold text-gray-500 text-xl">
+            <div className="flex justify-center max-w-md mx-auto mb-8">
+              <span className="p-4 bg-gray-100 border-r border-gray-200 rounded-l-xl font-bold text-gray-600 text-xl flex items-center">
                 ₹
               </span>
               <input
                 type="number"
+                aria-label="Custom donation amount in rupees"
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
                 placeholder="Enter Amount"
-                className="w-full p-4 bg-gray-100 rounded-r-xl font-bold text-xl outline-none focus:ring-2 focus:ring-primary"
+                className="w-full min-w-0 p-4 bg-gray-100 rounded-r-xl font-bold text-xl outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 if (customAmount && customAmount >= 99)
                   handlePayment(customAmount);

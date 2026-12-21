@@ -66,18 +66,18 @@ const ImpactStats = ({ stats }) => {
       <div className="container mx-auto px-4 max-w-6xl relative z-10">
         
         {/* Header */}
-        <div className="text-center mb-16 md:mb-24">
+        <div className="text-center mb-10 md:mb-20">
           <motion.h2 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-4xl md:text-6xl font-black text-gray-900 uppercase tracking-tight"
+            className="text-3xl sm:text-4xl md:text-6xl font-black text-gray-900 uppercase tracking-tight"
           >
             OUR <span className="text-[#5C6B38]">IMPACT</span>
           </motion.h2>
         </div>
 
-        <div className="flex flex-col md:flex-row items-center justify-around w-full mt-12 md:mt-16 space-y-16 md:space-y-0">
+        <div className="flex flex-col md:flex-row items-center justify-around w-full mt-8 md:mt-14 space-y-10 md:space-y-0">
           
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
@@ -86,7 +86,7 @@ const ImpactStats = ({ stats }) => {
             transition={{ delay: 0.1 }}
             className="text-center"
           >
-            <h3 className="text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
+            <h3 className="text-5xl sm:text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
               <AnimatedCounter text={stats?.studentsReached || '1,650+'} />
             </h3>
             <p className="text-[11px] font-bold tracking-widest text-gray-600 uppercase mt-3">STUDENTS REACHED</p>
@@ -99,7 +99,7 @@ const ImpactStats = ({ stats }) => {
             transition={{ delay: 0.2 }}
             className="text-center"
           >
-            <h3 className="text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
+            <h3 className="text-5xl sm:text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
               <AnimatedCounter text={stats?.institutions || '14+'} />
             </h3>
             <p className="text-[11px] font-bold tracking-widest text-gray-600 uppercase mt-3">INSTITUTIONS</p>
@@ -112,7 +112,7 @@ const ImpactStats = ({ stats }) => {
             transition={{ delay: 0.3 }}
             className="text-center"
           >
-            <h3 className="text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
+            <h3 className="text-5xl sm:text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
               <AnimatedCounter text={stats?.workshops || '20+'} />
             </h3>
             <p className="text-[11px] font-bold tracking-widest text-gray-600 uppercase mt-3">WORKSHOPS CONDUCTED</p>

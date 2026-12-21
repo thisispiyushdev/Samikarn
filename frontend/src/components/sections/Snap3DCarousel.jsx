@@ -121,8 +121,8 @@ const Snap3DCarousel = ({
       aria-label="Moments That Define Us"
       className="relative w-full overflow-hidden bg-primary py-14 md:py-24 min-h-[70vh] md:min-h-[90vh] flex flex-col justify-center items-center font-sans"
     >
-      <div className="text-center px-4 z-10 mb-8">
-        <h2 className="text-4xl md:text-6xl font-extrabold text-white tracking-tight">
+      <div className="text-center px-4 z-10 mb-6 md:mb-8">
+        <h2 className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-white tracking-tight">
           Moments That Define Us
         </h2>
       </div>
@@ -178,7 +178,7 @@ const Snap3DCarousel = ({
                   e.stopPropagation();
                   handlePrev();
                 }}
-                className="absolute left-4 md:left-12 z-[70] p-4 bg-black/55 hover:bg-yellow-400 text-white hover:text-black rounded-full backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="absolute left-2 sm:left-4 md:left-12 z-[70] p-2.5 sm:p-4 bg-black/55 hover:bg-yellow-400 text-white hover:text-black rounded-full backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <ArrowRight size={24} className="rotate-180" aria-hidden="true" />
               </button>
@@ -294,7 +294,7 @@ const Snap3DCarousel = ({
                   e.stopPropagation();
                   handleNext();
                 }}
-                className="absolute right-4 md:right-12 z-[70] p-4 bg-black/55 hover:bg-yellow-400 text-white hover:text-black rounded-full backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="absolute right-2 sm:right-4 md:right-12 z-[70] p-2.5 sm:p-4 bg-black/55 hover:bg-yellow-400 text-white hover:text-black rounded-full backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <ArrowRight size={24} aria-hidden="true" />
               </button>

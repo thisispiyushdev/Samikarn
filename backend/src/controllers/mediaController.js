@@ -1,16 +1,42 @@
 import { supabase } from '../config/supabase.js';
 import {
+  bumpImageVersion,
   clearImageCacheByPrefix,
   getBaseUrl,
-  isDataUrl,
+  getImageVersion,
   sendDataUrlImage,
   trySendCachedImage,
-  versionTag,
 } from '../utils/imageResponse.js';
 
 export const listMedia = async (req, res) => {
   try {
     const isCompact = req.query.compact === '1' || req.query.format === 'urls';
+
+    if (isCompact) {
+      // NEVER select multi-MB `mainImage`, `url`, or `gallery` base64 columns in list queries!
+      const { data: media, error } = await supabase
+        .from('media')
+        .select('id, title, type, category, description, link, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        return res.status(500).json({ success: false, message: error.message });
+      }
+
+      const baseUrl = getBaseUrl(req);
+      const width = Math.min(1600, Math.max(320, parseInt(req.query.w, 10) || 1440));
+      const compactMedia = (media || []).map((item) => {
+        const imageUrl = `${baseUrl}/api/media/${item.id}/image?w=${width}&v=${getImageVersion('media', item.id, item.created_at)}`;
+        return {
+          ...item,
+          mainImage: imageUrl,
+          url: imageUrl,
+          gallery: [],
+        };
+      });
+      return res.status(200).json({ success: true, media: compactMedia });
+    }
+
     const { data: media, error } = await supabase
       .from('media')
       .select('*')
@@ -18,26 +44,6 @@ export const listMedia = async (req, res) => {
 
     if (error) {
       return res.status(500).json({ success: false, message: error.message });
-    }
-
-    if (isCompact) {
-      const baseUrl = getBaseUrl(req);
-      const width = Math.min(1600, Math.max(320, parseInt(req.query.w, 10) || 1440));
-      const compactMedia = (media || []).map((item) => {
-        const rawImg = item.mainImage || item.url || '';
-        const imageUrl = !rawImg
-          ? ''
-          : isDataUrl(rawImg)
-            ? `${baseUrl}/api/media/${item.id}/image?w=${width}&v=${versionTag(item, rawImg)}`
-            : rawImg;
-        return {
-          ...item,
-          mainImage: imageUrl,
-          url: imageUrl,
-          gallery: Array.isArray(item.gallery) ? [] : item.gallery,
-        };
-      });
-      return res.status(200).json({ success: true, media: compactMedia });
     }
 
     return res.status(200).json({ success: true, media: media || [] });
@@ -87,6 +93,7 @@ export const createMedia = async (req, res) => {
       .single();
 
     if (error) return res.status(500).json({ success: false, message: error.message });
+    if (media?.id) bumpImageVersion('media', media.id);
     return res.status(201).json({ success: true, media, message: 'Media created' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -119,6 +126,7 @@ export const updateMedia = async (req, res) => {
 
     if (error) return res.status(500).json({ success: false, message: error.message });
     clearImageCacheByPrefix(`media_${id}_`);
+    bumpImageVersion('media', id);
     return res.status(200).json({ success: true, media, message: 'Media updated' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
