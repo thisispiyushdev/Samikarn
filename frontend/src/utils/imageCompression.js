@@ -8,10 +8,11 @@ import imageCompression from 'browser-image-compression';
  */
 export const compressAndConvertToBase64 = async (file, options = {}) => {
   const defaultOptions = {
-    maxSizeMB: 1.5,           // generous size limit for high quality
-    maxWidthOrHeight: 1920,   // Full HD resolution max
+    maxSizeMB: 0.4,           // Keep payloads compact and fast to load
+    maxWidthOrHeight: 1600,   // Sharp display resolution
     useWebWorker: true,
-    initialQuality: 0.9,      // High quality preservation
+    fileType: 'image/webp',
+    initialQuality: 0.82,
     ...options
   };
 

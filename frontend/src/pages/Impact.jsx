@@ -15,6 +15,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import SEO from "../components/SEO";
 
 import { cachedFetch } from "../utils/cachedFetch";
 
@@ -52,7 +53,7 @@ const Impact = () => {
   useEffect(() => {
     Promise.all([
       cachedFetch(
-        `${import.meta.env.VITE_API_BASE_URL || ""}/api/projects`,
+        `${import.meta.env.VITE_API_BASE_URL || ""}/api/projects?compact=1&w=800`,
       ).then((res) => res.json()),
       cachedFetch(
         `${import.meta.env.VITE_API_BASE_URL || ""}/api/reports`,
@@ -85,15 +86,20 @@ const Impact = () => {
 
   return (
     <div className="bg-gray-50 min-h-screen pt-0 pb-20 relative font-sans selection:bg-primary/20">
+      <SEO
+        title="Impact & Programs - Samikaran"
+        description="Explore Samikaran's programs including Baat-Cheet and Sahi Manzil, our active projects, publications, and student impact."
+        path="/impact"
+      />
       {/* Programs and Journey */}
       <section className="bg-gray-900 py-10 md:py-24 text-white">
         <div className="max-w-7xl mx-auto px-6 md:px-12">
           <div className="text-center mb-16">
             
-            <h3 className="text-5xl text-primary font-bold mb-6">
+            <h1 className="text-5xl text-[#b6d96a] font-bold mb-6">
               Our Journey & Programs
-            </h3>
-            <p className="text-gray-400 text-lg max-w-3xl mx-auto leading-relaxed">
+            </h1>
+            <p className="text-gray-300 text-lg max-w-3xl mx-auto leading-relaxed">
               Samikaran started with a simple belief: confidence and opportunity
               should not depend on where someone begins their journey. Over
               time, we have worked with schools, colleges, ITIs, and learning
@@ -140,9 +146,9 @@ const Impact = () => {
               viewport={{ once: true }}
               className="bg-white/5 p-8 rounded-xl border border-white/10"
             >
-              <h4 className="text-3xl font-bold text-primary mb-4">
+              <h2 className="text-3xl font-bold text-[#b6d96a] mb-4">
                 Sahi Manzil
-              </h4>
+              </h2>
               <p className="text-gray-300 mb-6 leading-relaxed">
                 A workshop series focused on professional development and skill
                 building for students. It introduces communication, digital
@@ -209,7 +215,7 @@ const Impact = () => {
                 </p>
               </div>
               <div>
-                <h4 className="text-5xl font-black text-secondary mb-2">
+                <h4 className="text-5xl font-black text-[#9a7200] mb-2">
                   {impactStats.institutions || "14+"}
                 </h4>
                 <p className="text-xl font-bold text-gray-900 mb-1">

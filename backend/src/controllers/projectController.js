@@ -1,16 +1,99 @@
 import { supabase } from '../config/supabase.js';
+import {
+  clearImageCacheByPrefix,
+  getBaseUrl,
+  isDataUrl,
+  sendDataUrlImage,
+  versionTag,
+} from '../utils/imageResponse.js';
+
+const formatProjectCompact = (project, req, includeGalleryUrls = false) => {
+  const baseUrl = getBaseUrl(req);
+  const v = versionTag(project);
+  const width = Math.min(1440, Math.max(320, parseInt(req.query.w, 10) || 800));
+  const imageUrl = !project.image
+    ? ''
+    : isDataUrl(project.image)
+      ? `${baseUrl}/api/projects/${project.id}/image?w=${width}&v=${v}`
+      : project.image;
+
+  const rawGallery = Array.isArray(project.gallery) ? project.gallery : [];
+  const compact = {
+    ...project,
+    image: imageUrl,
+  };
+
+  if (includeGalleryUrls) {
+    compact.gallery = rawGallery.map((entry, idx) =>
+      isDataUrl(entry)
+        ? `${baseUrl}/api/projects/${project.id}/gallery/${idx}?w=1200&v=${v}`
+        : entry
+    );
+  } else {
+    compact.galleryCount = rawGallery.length;
+    delete compact.gallery;
+  }
+
+  return compact;
+};
 
 export const listProjects = async (req, res) => {
-  const { data: projects, error } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
+  const isCompact = req.query.compact === '1' || req.query.format === 'urls';
+  const { data: projects, error } = await supabase
+    .from('projects')
+    .select('*')
+    .order('created_at', { ascending: false });
   if (error) return res.status(500).json({ success: false, message: error.message });
+
+  if (isCompact) {
+    const compactProjects = (projects || []).map((p) =>
+      formatProjectCompact(p, req, req.query.includeGallery === '1')
+    );
+    return res.status(200).json({ success: true, projects: compactProjects });
+  }
+
   return res.status(200).json({ success: true, projects });
 };
 
 export const getProject = async (req, res) => {
   const { id } = req.params;
+  const isCompact = req.query.compact === '1' || req.query.format === 'urls';
   const { data: project, error } = await supabase.from('projects').select('*').eq('id', id).single();
   if (error || !project) return res.status(404).json({ success: false, message: 'Not found' });
-  return res.status(200).json({ success: true, project });
+  return res.status(200).json({
+    success: true,
+    project: isCompact ? formatProjectCompact(project, req, true) : project,
+  });
+};
+
+export const getProjectImage = async (req, res) => {
+  const { id } = req.params;
+  const { data: project, error } = await supabase
+    .from('projects')
+    .select('id, image')
+    .eq('id', id)
+    .single();
+  if (error || !project || !project.image) {
+    return res.status(404).json({ success: false, message: 'Image not found' });
+  }
+  return sendDataUrlImage(req, res, project.image, `project_${id}_cover`);
+};
+
+export const getProjectGalleryImage = async (req, res) => {
+  const { id, index } = req.params;
+  const idx = parseInt(index, 10);
+  if (!Number.isInteger(idx) || idx < 0) {
+    return res.status(400).json({ success: false, message: 'Invalid image index' });
+  }
+  const { data: project, error } = await supabase
+    .from('projects')
+    .select('id, gallery')
+    .eq('id', id)
+    .single();
+  if (error || !project || !Array.isArray(project.gallery) || !project.gallery[idx]) {
+    return res.status(404).json({ success: false, message: 'Image not found' });
+  }
+  return sendDataUrlImage(req, res, project.gallery[idx], `project_${id}_gal_${idx}`);
 };
 
 export const createProject = async (req, res) => {
@@ -23,6 +106,7 @@ export const updateProject = async (req, res) => {
   const { id } = req.params;
   const { data: project, error } = await supabase.from('projects').update(req.body).eq('id', id).select().single();
   if (error) return res.status(500).json({ success: false, message: error.message });
+  clearImageCacheByPrefix(`project_${id}_`);
   return res.status(200).json({ success: true, project });
 };
 
@@ -30,5 +114,6 @@ export const deleteProject = async (req, res) => {
   const { id } = req.params;
   const { error } = await supabase.from('projects').delete().eq('id', id);
   if (error) return res.status(500).json({ success: false, message: error.message });
+  clearImageCacheByPrefix(`project_${id}_`);
   return res.status(200).json({ success: true });
 };

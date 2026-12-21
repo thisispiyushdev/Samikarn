@@ -250,6 +250,8 @@ const ReportDetail = () => {
                         onClick={closeLightbox}
                     >
                         <button 
+                            type="button"
+                            aria-label="Close lightbox"
                             onClick={closeLightbox}
                             className="absolute top-6 right-6 z-50 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full p-3 transition-colors"
                         >
@@ -264,6 +266,8 @@ const ReportDetail = () => {
 
                         {allImages.length > 1 && (
                             <button 
+                                type="button"
+                                aria-label="Previous image"
                                 onClick={(e) => { e.stopPropagation(); goPrev(); }}
                                 className="absolute left-4 md:left-8 z-50 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full p-3 md:p-4 transition-all hover:scale-110"
                             >
@@ -273,6 +277,8 @@ const ReportDetail = () => {
 
                         {allImages.length > 1 && (
                             <button 
+                                type="button"
+                                aria-label="Next image"
                                 onClick={(e) => { e.stopPropagation(); goNext(); }}
                                 className="absolute right-4 md:right-8 z-50 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full p-3 md:p-4 transition-all hover:scale-110"
                             >
@@ -299,6 +305,8 @@ const ReportDetail = () => {
                             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex gap-2 bg-white/5 backdrop-blur-md rounded-full px-3 py-2 max-w-[90vw] overflow-x-auto">
                                 {allImages.map((img, i) => (
                                     <button
+                                        type="button"
+                                        aria-label={`View image ${i + 1}`}
                                         key={i}
                                         onClick={(e) => { e.stopPropagation(); setLightbox(prev => ({ ...prev, index: i })); }}
                                         className={`shrink-0 w-12 h-12 md:w-14 md:h-14 rounded-xl overflow-hidden border-2 transition-all duration-200 ${

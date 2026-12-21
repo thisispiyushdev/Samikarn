@@ -13,6 +13,7 @@ export const cacheMiddleware = (durationInSeconds = 300) => {
     const cachedResponse = cache.get(key);
     
     if (cachedResponse && cachedResponse.expiry > Date.now()) {
+      res.set('Cache-Control', `public, max-age=${durationInSeconds}`);
       return res.status(200).json(cachedResponse.data);
     }
     
@@ -25,6 +26,7 @@ export const cacheMiddleware = (durationInSeconds = 300) => {
           data: body,
           expiry: Date.now() + (durationInSeconds * 1000)
         });
+        res.set('Cache-Control', `public, max-age=${durationInSeconds}`);
       }
       originalJson.call(this, body);
     };

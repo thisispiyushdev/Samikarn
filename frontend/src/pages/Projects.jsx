@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FolderHeart, FileText, Megaphone } from 'lucide-react';
+import SEO from '../components/SEO';
 
 const Projects = () => {
   const [projects, setProjects] = useState([]);
@@ -12,7 +13,7 @@ const Projects = () => {
     const fetchData = async () => {
       try {
         const [p, r, a] = await Promise.all([
-          fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/projects`).then(res => res.json()),
+          fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/projects?compact=1&w=800`).then(res => res.json()),
           fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/reports`).then(res => res.json()),
           fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/announcements`).then(res => res.json())
         ]);
@@ -39,6 +40,11 @@ const Projects = () => {
 
   return (
     <div className="pt-32 pb-24 min-h-screen bg-[#fbfbfd]">
+      <SEO
+        title="Projects - Samikaran"
+        description="Explore Samikaran's active projects, publications, and upcoming updates."
+        path="/projects"
+      />
       <div className="container mx-auto px-4 max-w-7xl">
          
          {/* Page Header */}

@@ -89,7 +89,7 @@ const ImpactStats = ({ stats }) => {
             <h3 className="text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
               <AnimatedCounter text={stats?.studentsReached || '1,650+'} />
             </h3>
-            <p className="text-[11px] font-bold tracking-widest text-gray-400 uppercase mt-3">STUDENTS REACHED</p>
+            <p className="text-[11px] font-bold tracking-widest text-gray-600 uppercase mt-3">STUDENTS REACHED</p>
           </motion.div>
 
           <motion.div
@@ -102,7 +102,7 @@ const ImpactStats = ({ stats }) => {
             <h3 className="text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
               <AnimatedCounter text={stats?.institutions || '14+'} />
             </h3>
-            <p className="text-[11px] font-bold tracking-widest text-gray-400 uppercase mt-3">INSTITUTIONS</p>
+            <p className="text-[11px] font-bold tracking-widest text-gray-600 uppercase mt-3">INSTITUTIONS</p>
           </motion.div>
 
           <motion.div
@@ -115,7 +115,7 @@ const ImpactStats = ({ stats }) => {
             <h3 className="text-6xl md:text-7xl font-black text-[#5C6B38] tracking-tight">
               <AnimatedCounter text={stats?.workshops || '20+'} />
             </h3>
-            <p className="text-[11px] font-bold tracking-widest text-gray-400 uppercase mt-3">WORKSHOPS CONDUCTED</p>
+            <p className="text-[11px] font-bold tracking-widest text-gray-600 uppercase mt-3">WORKSHOPS CONDUCTED</p>
           </motion.div>
           
         </div>

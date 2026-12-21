@@ -35,7 +35,7 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto w-full px-4 md:px-8 h-16 md:h-20 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center justify-center group shrink-0 h-16 md:h-20 w-48 md:w-64 overflow-hidden" onClick={() => dispatch(closeMobileMenu())}>
-            <img src={logo} alt="Samikaran Logo" className="w-[85%] mt-4 md:mt-6 md:w-[100%] max-w-[100%] h-auto object-contain origin-center transition-transform duration-300 group-hover:scale-105" />
+            <img src={logo} alt="Samikaran Logo" width="256" height="320" className="w-[85%] mt-4 md:mt-6 md:w-[100%] max-w-[100%] h-auto object-contain origin-center transition-transform duration-300 group-hover:scale-105" />
         </Link>
         
         {/* Desktop Nav */}
@@ -55,8 +55,10 @@ const Navbar = () => {
                 </Link>
             ))}
             <button 
+                type="button"
+                aria-label="Share Samikaran Card"
                 onClick={() => setIsShareOpen(true)}
-                className="flex items-center gap-1.5 text-gray-600 hover:text-primary px-3 py-2 rounded-full hover:bg-gray-50 transition-colors text-sm font-medium"
+                className="flex items-center gap-1.5 text-gray-700 hover:text-primary px-3 py-2 rounded-full hover:bg-gray-50 transition-colors text-sm font-medium"
                 title="Share Samikaran Card"
             >
                 <Share2 size={16} />
@@ -73,8 +75,10 @@ const Navbar = () => {
 
         {/* Mobile Toggle */}
         <button 
-            aria-label="Toggle mobile menu"
-            className="md:hidden p-2 text-gray-600 hover:text-primary transition-colors"
+            type="button"
+            aria-label={isMobileMenuOpen ? "Close mobile menu" : "Open mobile menu"}
+            aria-expanded={isMobileMenuOpen}
+            className="md:hidden p-2 text-gray-700 hover:text-primary transition-colors"
             onClick={() => dispatch(toggleMobileMenu())}
         >
             {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
@@ -102,6 +106,7 @@ const Navbar = () => {
                 </Link>
             ))}
              <button
+                type="button"
                 onClick={() => { dispatch(closeMobileMenu()); setIsShareOpen(true); }}
                 className="flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 rounded-lg font-medium hover:bg-gray-200 transition-colors"
              >

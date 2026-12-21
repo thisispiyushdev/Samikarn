@@ -7,7 +7,7 @@ const LiveProjects = ({ liveProjects }) => {
     <section className="py-10 md:py-20 bg-gray-50">
         <div className="container mx-auto px-4">
              <div className="text-center mb-16">
-                <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-8">Our Work</h1>
+                <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-8">Our Work</h2>
              </div>
              
              <div className="grid md:grid-cols-2 gap-8">
@@ -16,7 +16,9 @@ const LiveProjects = ({ liveProjects }) => {
                          <div className="h-64 bg-gray-200 relative overflow-hidden">
                              <img 
                                  src={project.image} 
-                                 alt={project.title} 
+                                 alt={project.title}
+                                 loading="lazy"
+                                 decoding="async"
                                  className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" 
                              />
                              <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm text-primary font-bold px-3 py-1 rounded-full text-sm shadow-sm">
@@ -24,10 +26,10 @@ const LiveProjects = ({ liveProjects }) => {
                              </div>
                          </div>
                          <div className="p-8">
-                             <h4 className="text-2xl font-bold mb-3 text-gray-900 group-hover:text-primary transition-colors">{project.title}</h4>
+                             <h3 className="text-2xl font-bold mb-3 text-gray-900 group-hover:text-primary transition-colors">{project.title}</h3>
                              <p className="text-gray-600 mb-6">{project.description}</p>
-                             <Link to="/impact" className="text-primary font-bold hover:text-secondary transition-colors uppercase text-sm tracking-wide inline-flex items-center gap-1">
-                                 View Details <ArrowRight size={16} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                             <Link to="/impact" className="text-primary font-bold hover:text-primary/80 transition-colors uppercase text-sm tracking-wide inline-flex items-center gap-1">
+                                 View Details <ArrowRight size={16} aria-hidden="true" className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                              </Link>
                          </div>
                      </div>

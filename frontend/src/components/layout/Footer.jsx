@@ -23,12 +23,12 @@ const Footer = () => {
   // Prepare social links array
   const socials = settings.socials || {};
   const socialLinks = [
-    { icon: Facebook, url: socials.facebook },
-    { icon: Instagram, url: socials.instagram },
-    { icon: Linkedin, url: socials.linkedin },
-    { icon: Twitter, url: socials.twitter },
-    { icon: Youtube, url: socials.youtube },
-    { icon: MessageCircle, url: socials.whatsapp },
+    { icon: Facebook, url: socials.facebook, label: 'Samikaran on Facebook' },
+    { icon: Instagram, url: socials.instagram, label: 'Samikaran on Instagram' },
+    { icon: Linkedin, url: socials.linkedin, label: 'Samikaran on LinkedIn' },
+    { icon: Twitter, url: socials.twitter, label: 'Samikaran on X (Twitter)' },
+    { icon: Youtube, url: socials.youtube, label: 'Samikaran on YouTube' },
+    { icon: MessageCircle, url: socials.whatsapp, label: 'Samikaran on WhatsApp' },
   ].filter(s => s.url);
 
   return (
@@ -42,8 +42,8 @@ const Footer = () => {
                     </p>
                     <div className="flex gap-4 flex-wrap">
                         {socialLinks.map((social, i) => (
-                            <a key={i} href={social.url} target="_blank" rel="noopener noreferrer" aria-label="Social media link" className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-primary transition-colors text-white hover:scale-110 transform">
-                                <social.icon size={20} />
+                            <a key={i} href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.label} className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-primary transition-colors text-white hover:scale-110 transform">
+                                <social.icon size={20} aria-hidden="true" />
                             </a>
                         ))}
                     </div>
@@ -56,7 +56,7 @@ const Footer = () => {
                         <li><Link to="/media" className="hover:text-secondary transition-colors">Media Presence</Link></li>
                         <li><Link to="/impact" className="hover:text-secondary transition-colors">Impact & Projects</Link></li>
                         <li><Link to="/contact" className="hover:text-secondary transition-colors">Contact Us</Link></li>
-                        <li><Link to="/donate" className="hover:text-secondary transition-colors font-bold text-primary">Donate</Link></li>
+                        <li><Link to="/donate" className="hover:text-white transition-colors font-bold text-secondary">Donate</Link></li>
                     </ul>
                 </div>
 
@@ -114,7 +114,7 @@ const Footer = () => {
                 </div>
             </div>
             
-            <div className="border-t border-gray-800 pt-8 text-center text-gray-500 text-sm">
+            <div className="border-t border-gray-800 pt-8 text-center text-gray-400 text-sm">
                 <p>&copy; {new Date().getFullYear()} SAMIKARAN. All rights reserved.</p>
             </div>
         </div>
@@ -134,7 +134,7 @@ const Footer = () => {
                     <div className="flex-1">
                         <p className="font-semibold">{toast.message}</p>
                     </div>
-                    <button onClick={() => setToast(prev => ({ ...prev, show: false }))} className="text-gray-400 hover:text-white transition-colors">
+                    <button type="button" aria-label="Close notification" onClick={() => setToast(prev => ({ ...prev, show: false }))} className="text-gray-400 hover:text-white transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
                 </motion.div>

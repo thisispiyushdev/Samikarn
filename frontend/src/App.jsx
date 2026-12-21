@@ -3,8 +3,8 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import CustomCursor from './components/CustomCursor';
 import SmoothScroll from './components/common/SmoothScroll';
+import Home from './pages/Home';
 
-const Home = React.lazy(() => import('./pages/Home'));
 const About = React.lazy(() => import('./pages/About'));
 const Projects = React.lazy(() => import('./pages/Projects'));
 const ProjectDetail = React.lazy(() => import('./pages/ProjectDetail'));

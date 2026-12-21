@@ -92,7 +92,7 @@ const Contact = () => {
         <div className="grid md:grid-cols-2 gap-12 max-w-6xl mx-auto items-start">
            {/* Contact Info */}
            <div className="bg-white p-8 md:p-10 rounded-xl shadow-xl h-fit">
-              <h3 className="text-2xl font-bold mb-8 text-gray-900 border-b pb-4">Contact Information</h3>
+              <h2 className="text-2xl font-bold mb-8 text-gray-900 border-b pb-4">Contact Information</h2>
               <div className="space-y-8">
                  <div className="flex items-start gap-4 group">
                     <div className="p-4 bg-primary/10 text-primary rounded-xl group-hover:bg-primary group-hover:text-white transition-colors">
@@ -128,7 +128,7 @@ const Contact = () => {
 
            {/* Form */}
            <div className="bg-white p-8 md:p-10 rounded-xl shadow-xl">
-              <h3 className="text-2xl font-bold mb-6 text-gray-900">Send us a Message</h3>
+              <h2 className="text-2xl font-bold mb-6 text-gray-900">Send us a Message</h2>
               <form className="space-y-6" onSubmit={handleSubmit}>
                  {status.message && (
                     <div className={`p-4 rounded-xl ${status.type === 'success' ? 'bg-primary/20 text-primary' : 'bg-red-100 text-red-700'}`}>
@@ -165,7 +165,7 @@ const Contact = () => {
                  />
 
                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-secondary">Mobile Number <span className="text-error">*</span></label>
+                    <label className="text-sm font-medium text-gray-700">Mobile Number <span className="text-red-600">*</span></label>
                     <div className="flex gap-2">
                         <Select 
                             aria-label="Country Code"

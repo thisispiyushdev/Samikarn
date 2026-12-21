@@ -3,6 +3,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { supabase } from '../config/supabase.js';
+import {
+  clearImageCacheByPrefix,
+  getBaseUrl,
+  isDataUrl,
+  sendDataUrlImage,
+  versionTag,
+} from '../utils/imageResponse.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,9 +50,37 @@ export const listTestimonials = async (req, res) => {
     
     // --- LOCAL FILE FALLBACK ---
     const testimonials = readData();
+    const isCompact = req.query.compact === '1' || req.query.format === 'urls';
+    if (isCompact) {
+      const baseUrl = getBaseUrl(req);
+      const compactTestimonials = testimonials.map((t) => {
+        if (t.avatar && isDataUrl(t.avatar)) {
+          return {
+            ...t,
+            avatar: `${baseUrl}/api/testimonials/${t.id}/avatar?w=120&v=${versionTag(t)}`,
+          };
+        }
+        return t;
+      });
+      return res.json({ success: true, testimonials: compactTestimonials });
+    }
     res.json({ success: true, testimonials });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getTestimonialAvatar = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const testimonials = readData();
+    const item = testimonials.find((t) => String(t.id) === String(id));
+    if (!item || !item.avatar) {
+      return res.status(404).json({ success: false, message: 'Avatar not found' });
+    }
+    return sendDataUrlImage(req, res, item.avatar, `testimonial_${id}`);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -114,6 +149,7 @@ export const updateTestimonial = async (req, res) => {
     
     testimonials[index] = { ...testimonials[index], name, role, text, avatar, is_active };
     writeData(testimonials);
+    clearImageCacheByPrefix(`testimonial_${id}_`);
 
     res.json({ success: true, testimonial: testimonials[index], message: 'Testimonial updated successfully' });
   } catch (error) {
@@ -140,6 +176,7 @@ export const deleteTestimonial = async (req, res) => {
     const testimonials = readData();
     const newTestimonials = testimonials.filter(t => t.id !== id);
     writeData(newTestimonials);
+    clearImageCacheByPrefix(`testimonial_${id}_`);
 
     res.json({ success: true, message: 'Testimonial deleted successfully' });
   } catch (error) {

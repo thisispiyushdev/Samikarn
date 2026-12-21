@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import aboutImage from "../assets/media/about-home.JPG";
+import aboutImage from "../assets/media/about-home.webp";
 
 // Import extracted components
 import HeroSection from "../components/sections/HeroSection";
@@ -17,13 +17,14 @@ import ImpactStats from "../components/sections/ImpactStats";
 import LiveProjects from "../components/sections/LiveProjects";
 import Testimonials from "../components/sections/Testimonials";
 import SEO from "../components/SEO";
-import DepthBlurCarousel from "../components/sections/DepthBlurCarousel";
 import Snap3DCarousel from "../components/sections/Snap3DCarousel";
 
 import { cachedFetch } from "../utils/cachedFetch";
 
 const Home = () => {
   const [galleryItems, setGalleryItems] = useState([]);
+  const [galleryLoading, setGalleryLoading] = useState(true);
+  const [galleryError, setGalleryError] = useState("");
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [currentImgIdx, setCurrentImgIdx] = useState(0);
   const [impactStats, setImpactStats] = useState({
@@ -32,14 +33,30 @@ const Home = () => {
     workshops: "20+",
   });
   const [liveProjects, setLiveProjects] = useState([]);
-  const [currentMomentsSlide, setCurrentMomentsSlide] = useState(0);
+
+  const fetchGallery = () => {
+    setGalleryLoading(true);
+    setGalleryError("");
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/gallery?compact=1&w=960`)
+      .then((r) => {
+        if (!r.ok) throw new Error("Failed to fetch gallery");
+        return r.json();
+      })
+      .then((data) => {
+        if (data.success && Array.isArray(data.gallery)) {
+          setGalleryItems(data.gallery.filter((item) => item.is_active !== false));
+        } else {
+          setGalleryError(data.message || "Unable to load moments.");
+        }
+      })
+      .catch(() => {
+        setGalleryError("Unable to reach the server right now. Please try again.");
+      })
+      .finally(() => setGalleryLoading(false));
+  };
 
   useEffect(() => {
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/gallery`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.success) setGalleryItems(data.gallery);
-      });
+    fetchGallery();
 
     cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/settings`)
       .then((r) => r.json())
@@ -47,13 +64,15 @@ const Home = () => {
         if (data.success && data.settings.impactStats) {
           setImpactStats(data.settings.impactStats);
         }
-      });
+      })
+      .catch(() => {});
 
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/projects`)
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/projects?compact=1&w=800`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.success) setLiveProjects(data.projects);
-      });
+        if (data.success && Array.isArray(data.projects)) setLiveProjects(data.projects);
+      })
+      .catch(() => {});
   }, []);
 
   const openModal = (event) => {
@@ -101,11 +120,19 @@ const Home = () => {
         <div className="container mx-auto px-4 grid md:grid-cols-2 gap-16 items-center">
           <div className="relative">
             <div className="w-full h-full rounded-xl overflow-hidden relative shadow-2xl flex items-center justify-center bg-[#fdf9ee] group">
-              <img src={aboutImage} alt="about-home" />
+              <img
+                src={aboutImage}
+                alt="Students participating in a Samikaran workshop"
+                loading="lazy"
+                decoding="async"
+                width="1200"
+                height="675"
+                className="w-full h-auto object-cover"
+              />
             </div>
           </div>
           <div>
-            <h2 className="text-2xl font-bold tracking-wide text-secondary uppercase mb-2">
+            <h2 className="text-2xl font-bold tracking-wide text-primary uppercase mb-2">
               About Us
             </h2>
             <p className="text-gray-600 text-lg mb-6 leading-relaxed">
@@ -137,6 +164,9 @@ const Home = () => {
       {/* Moments Carousel Section — Stacked Card Parallax */}
       <Snap3DCarousel
         items={galleryItems}
+        loading={galleryLoading}
+        error={galleryError}
+        onRetry={fetchGallery}
         isPaused={!!selectedEvent}
         onImageClick={(item, idx) => openModal(galleryItems[idx])}
       />

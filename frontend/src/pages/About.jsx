@@ -66,8 +66,10 @@ const FAQItem = ({ faq, isOpen, toggle }) => {
       className="border border-gray-100 rounded-xl mb-4 overflow-hidden bg-white shadow-sm hover:shadow-lg transition-all duration-300"
     >
       <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={toggle}
-        className="w-full text-left px-8 py-6 flex justify-between items-center focus:outline-none group"
+        className="w-full text-left px-8 py-6 flex justify-between items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group"
       >
         <span className="font-black text-gray-900 text-lg pr-8 group-hover:text-primary transition-colors">
           {faq.q}
@@ -144,9 +146,9 @@ const About = () => {
             variants={fadeInUp}
             transition={{ duration: 0.6 }}
           >
-            <h2 className="text-sm font-bold text-primary uppercase tracking-widest mb-2">
+            <h1 className="text-sm font-bold text-primary uppercase tracking-widest mb-2">
               Our Story
-            </h2>
+            </h1>
             <p className="text-gray-600 text-lg leading-relaxed mb-4">
               Samikaran is a social initiative focused on building
               communication, confidence, and professional skills among students

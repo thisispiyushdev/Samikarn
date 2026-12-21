@@ -8,13 +8,13 @@ const TestimonialCard = ({ name, role, text, avatar }) => (
   <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm hover:shadow-md border-primary transition-shadow duration-300 w-full mb-6 break-inside-avoid">
     <div className="flex items-center gap-4 mb-4">
       {avatar ? (
-         <img src={avatar} alt={name} className="w-12 h-12 rounded-full object-cover bg-gray-100 border border-gray-200" />
+         <img src={avatar} alt={name} loading="lazy" decoding="async" width="48" height="48" className="w-12 h-12 rounded-full object-cover bg-gray-100 border border-gray-200" />
       ) : (
          <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500 font-bold text-xl">{name?.charAt(0)}</div>
       )}
       <div>
-        <h4 className="font-bold text-gray-900 leading-tight">{name}</h4>
-        <p className="text-xs font-medium text-gray-500 uppercase tracking-widest mt-0.5">{role}</p>
+        <h3 className="font-bold text-gray-900 leading-tight">{name}</h3>
+        <p className="text-xs font-medium text-gray-600 uppercase tracking-widest mt-0.5">{role}</p>
       </div>
     </div>
     <p className="text-gray-600 leading-relaxed text-sm">
@@ -30,7 +30,7 @@ const Testimonials = () => {
   useEffect(() => {
     const fetchTestimonials = async () => {
       try {
-        const res = await cachedFetch(`${apiBase}/api/testimonials`);
+        const res = await cachedFetch(`${apiBase}/api/testimonials?compact=1`);
         const data = await res.json();
         if (data.success) {
            setTestimonials(data.testimonials.filter(t => t.is_active));
@@ -62,7 +62,7 @@ const Testimonials = () => {
     <section className="py-10 md:py-24 bg-gray-50 overflow-hidden relative">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-primary/5 rounded-full blur-3xl z-0 pointer-events-none" />
       <div className="container mx-auto px-4 relative z-10 text-center mb-16">
-        <h3 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">Voices of Impact</h3>
+        <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">Voices of Impact</h2>
         <p className="text-gray-600 max-w-2xl mx-auto">
           Read the stories of transformation and growth from the individuals we have worked with.
         </p>

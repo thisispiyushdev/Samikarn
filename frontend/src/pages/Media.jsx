@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, ExternalLink, Newspaper, Award, PlayCircle, Search, Filter, X } from 'lucide-react';
 import { cachedFetch } from '../utils/cachedFetch';
+import SEO from '../components/SEO';
 
 const Media = () => {
   const [mediaItems, setMediaItems] = useState([]);
@@ -48,6 +49,11 @@ const Media = () => {
 
   return (
     <div className="min-h-screen bg-[#fbfbfd]">
+      <SEO
+        title="Media & Announcements - Samikaran"
+        description="Explore Samikaran's latest news coverage, events, announcements, and recognitions."
+        path="/media"
+      />
       {/* Hero Section */}
       <section className="pt-32 pb-20 bg-gray-900 relative overflow-hidden">
         <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary to-transparent" />
@@ -55,7 +61,7 @@ const Media = () => {
           <motion.span 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-primary font-black uppercase tracking-[0.4em] text-xs mb-6 block"
+            className="text-[#b6d96a] font-black uppercase tracking-[0.4em] text-xs mb-6 block"
           >
             Media & News
           </motion.span>
@@ -66,13 +72,13 @@ const Media = () => {
             className="text-5xl md:text-8xl font-black text-white tracking-tighter mb-8"
           >
             SAMIKARAN IN <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">THE SPOTLIGHT</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#a8cb5c] to-secondary">THE SPOTLIGHT</span>
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="text-gray-400 max-w-2xl mx-auto text-lg font-medium"
+            className="text-gray-300 max-w-2xl mx-auto text-lg font-medium"
           >
             Explore our latest news coverage, internal events, and recognitions as we continue our mission of social transformation.
           </motion.p>
@@ -110,9 +116,10 @@ const Media = () => {
           <div className="flex gap-4 overflow-x-auto overflow-y-hidden pb-4 md:pb-3 w-full md:w-auto custom-scrollbar">
             {uniqueCategories.map(t => (
               <button 
+                type="button"
                 key={t}
                 onClick={() => setFilter(t)}
-                className={`px-8 py-3 rounded-xl font-black text-xs tracking-widest transition-all ${filter === t ? 'bg-gray-900 text-white shadow-xl scale-105' : 'bg-gray-50 text-gray-400 hover:bg-gray-100'}`}
+                className={`px-8 py-3 rounded-xl font-black text-xs tracking-widest transition-all ${filter === t ? 'bg-gray-900 text-white shadow-xl scale-105' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
               >
                 {t.toUpperCase()}
               </button>
