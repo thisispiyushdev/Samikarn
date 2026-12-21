@@ -8,6 +8,7 @@ import {
   getBaseUrl,
   isDataUrl,
   sendDataUrlImage,
+  trySendCachedImage,
   versionTag,
 } from '../utils/imageResponse.js';
 
@@ -57,7 +58,7 @@ export const listTestimonials = async (req, res) => {
         if (t.avatar && isDataUrl(t.avatar)) {
           return {
             ...t,
-            avatar: `${baseUrl}/api/testimonials/${t.id}/avatar?w=120&v=${versionTag(t)}`,
+            avatar: `${baseUrl}/api/testimonials/${t.id}/avatar?w=120&v=${versionTag(t, t.avatar)}`,
           };
         }
         return t;
@@ -73,6 +74,9 @@ export const listTestimonials = async (req, res) => {
 export const getTestimonialAvatar = async (req, res) => {
   try {
     const { id } = req.params;
+    if (trySendCachedImage(req, res, `testimonial_${id}`)) {
+      return;
+    }
     const testimonials = readData();
     const item = testimonials.find((t) => String(t.id) === String(id));
     if (!item || !item.avatar) {

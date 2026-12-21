@@ -37,18 +37,23 @@ const Home = () => {
   const fetchGallery = () => {
     setGalleryLoading(true);
     setGalleryError("");
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/gallery?compact=1&w=960`)
+    const applyGallery = (data) => {
+      if (data?.success && Array.isArray(data.gallery)) {
+        setGalleryItems(data.gallery.filter((item) => item.is_active !== false));
+        setGalleryError("");
+      } else if (data?.message) {
+        setGalleryError(data.message);
+      }
+    };
+
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/gallery?compact=1&w=800`, {
+      onRevalidate: applyGallery,
+    })
       .then((r) => {
         if (!r.ok) throw new Error("Failed to fetch gallery");
         return r.json();
       })
-      .then((data) => {
-        if (data.success && Array.isArray(data.gallery)) {
-          setGalleryItems(data.gallery.filter((item) => item.is_active !== false));
-        } else {
-          setGalleryError(data.message || "Unable to load moments.");
-        }
-      })
+      .then(applyGallery)
       .catch(() => {
         setGalleryError("Unable to reach the server right now. Please try again.");
       })
@@ -58,20 +63,28 @@ const Home = () => {
   useEffect(() => {
     fetchGallery();
 
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/settings`)
+    const applySettings = (data) => {
+      if (data?.success && data.settings?.impactStats) {
+        setImpactStats(data.settings.impactStats);
+      }
+    };
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/settings`, {
+      onRevalidate: applySettings,
+    })
       .then((r) => r.json())
-      .then((data) => {
-        if (data.success && data.settings.impactStats) {
-          setImpactStats(data.settings.impactStats);
-        }
-      })
+      .then(applySettings)
       .catch(() => {});
 
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/projects?compact=1&w=800`)
+    const applyProjects = (data) => {
+      if (data?.success && Array.isArray(data.projects)) {
+        setLiveProjects(data.projects);
+      }
+    };
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/projects?compact=1&w=800`, {
+      onRevalidate: applyProjects,
+    })
       .then((r) => r.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.projects)) setLiveProjects(data.projects);
-      })
+      .then(applyProjects)
       .catch(() => {});
   }, []);
 

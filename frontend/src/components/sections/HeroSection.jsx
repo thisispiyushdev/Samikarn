@@ -9,38 +9,59 @@ import { cachedFetch } from '../../utils/cachedFetch';
 const HERO_DESKTOP = '/hero_bg.webp';
 const HERO_MOBILE = '/hero_bg-mobile.webp';
 
+const getOptimalHeroWidth = () =>
+  typeof window !== 'undefined' && window.innerWidth <= 768 ? 800 : 1440;
+
 const HeroSection = () => {
   const [currentHeroIdx, setCurrentHeroIdx] = useState(0);
   const [heroImages, setHeroImages] = useState([HERO_DESKTOP]);
+  const [failedSlides, setFailedSlides] = useState({});
 
   useEffect(() => {
-    const fetchMedia = async () => {
-      try {
-        const res = await cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/media`);
-        const data = await res.json();
-        if (data.success && Array.isArray(data.media) && data.media.length > 0) {
-          const extras = data.media
-            .filter((m) => m.type === 'image')
-            .map((m) => m.mainImage || m.url)
-            .filter(Boolean);
-          if (extras.length > 0) {
-            setHeroImages([HERO_DESKTOP, ...extras]);
-          }
+    const width = getOptimalHeroWidth();
+    const applyMedia = (data) => {
+      if (data?.success && Array.isArray(data.media) && data.media.length > 0) {
+        const extras = data.media
+          .filter((m) => m.type === 'image')
+          .map((m) => m.mainImage || m.url)
+          .filter(Boolean);
+        if (extras.length > 0) {
+          setHeroImages([HERO_DESKTOP, ...extras]);
         }
-      } catch (err) {
-        console.error('Failed to fetch carousel images:', err);
       }
     };
-    fetchMedia();
+
+    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/media?compact=1&w=${width}`, {
+      onRevalidate: applyMedia,
+    })
+      .then((res) => res.json())
+      .then(applyMedia)
+      .catch((err) => {
+        console.error('Failed to fetch carousel images:', err);
+      });
   }, []);
 
+  const validIndices = heroImages
+    .map((_, idx) => idx)
+    .filter((idx) => !failedSlides[idx]);
+
   useEffect(() => {
-    if (heroImages.length <= 1) return;
+    if (validIndices.length <= 1) return undefined;
     const interval = setInterval(() => {
-      setCurrentHeroIdx((prev) => (prev + 1) % heroImages.length);
+      setCurrentHeroIdx((prev) => {
+        const currentPos = validIndices.indexOf(prev);
+        const nextPos = currentPos === -1 ? 0 : (currentPos + 1) % validIndices.length;
+        return validIndices[nextPos];
+      });
     }, 5000);
     return () => clearInterval(interval);
-  }, [heroImages.length]);
+  }, [validIndices.join(',')]);
+
+  // Preload next slide in the background so transitions are seamless
+  const nextHeroIdx =
+    validIndices.length > 1
+      ? validIndices[(Math.max(0, validIndices.indexOf(currentHeroIdx)) + 1) % validIndices.length]
+      : -1;
 
   const heroRef = useRef(null);
 
@@ -72,22 +93,29 @@ const HeroSection = () => {
         className="absolute inset-[-10%] w-[120%] h-[120%] z-0"
       >
         {heroImages.map((src, idx) => {
+          if (failedSlides[idx]) return null;
           const isActive = idx === currentHeroIdx;
           const isDefault = idx === 0;
+          const shouldEagerLoad = isDefault || isActive || idx === nextHeroIdx;
           return (
             <img
-              key={`${idx}-${isDefault ? 'hero' : 'slide'}`}
+              key={`${idx}-${src.slice(-16)}`}
               src={src}
               srcSet={isDefault ? `${HERO_MOBILE} 768w, ${HERO_DESKTOP} 1440w` : undefined}
               sizes={isDefault ? '100vw' : undefined}
               width={isDefault ? 1440 : undefined}
               height={isDefault ? 810 : undefined}
               alt={isDefault ? 'Students attending a Samikaran workshop' : `Samikaran event highlight ${idx}`}
-              fetchPriority={isDefault ? 'high' : 'low'}
-              loading={isDefault ? 'eager' : 'lazy'}
+              fetchPriority={isDefault ? 'high' : shouldEagerLoad ? 'auto' : 'low'}
+              loading={shouldEagerLoad ? 'eager' : 'lazy'}
               decoding={isDefault ? 'sync' : 'async'}
+              onError={() => {
+                if (!isDefault) {
+                  setFailedSlides((prev) => ({ ...prev, [idx]: true }));
+                }
+              }}
               className={`w-full h-full object-cover absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                isActive ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                isActive ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
               }`}
             />
           );
@@ -128,6 +156,27 @@ const HeroSection = () => {
             Learn More
           </Link>
         </div>
+
+        {/* Slide Indicators */}
+        {validIndices.length > 1 && (
+          <div className="mt-10 flex items-center justify-center gap-2" role="group" aria-label="Hero slide controls">
+            {validIndices.map((slideIdx, dotNum) => {
+              const active = slideIdx === currentHeroIdx;
+              return (
+                <button
+                  key={slideIdx}
+                  type="button"
+                  aria-label={`Show slide ${dotNum + 1}`}
+                  aria-pressed={active}
+                  onClick={() => setCurrentHeroIdx(slideIdx)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    active ? 'w-8 bg-secondary' : 'w-2 bg-white/50 hover:bg-white/80'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

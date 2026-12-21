@@ -19,3 +19,7 @@
 
 /hero_bg-mobile.webp
   Cache-Control: public, max-age=604800, immutable
+
+/sw.js
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: no-cache, no-store, must-revalidate

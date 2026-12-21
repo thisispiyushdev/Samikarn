@@ -4,12 +4,13 @@ import {
   getBaseUrl,
   isDataUrl,
   sendDataUrlImage,
+  trySendCachedImage,
   versionTag,
 } from '../utils/imageResponse.js';
 
 const formatProjectCompact = (project, req, includeGalleryUrls = false) => {
   const baseUrl = getBaseUrl(req);
-  const v = versionTag(project);
+  const v = versionTag(project, project.image);
   const width = Math.min(1440, Math.max(320, parseInt(req.query.w, 10) || 800));
   const imageUrl = !project.image
     ? ''
@@ -26,7 +27,7 @@ const formatProjectCompact = (project, req, includeGalleryUrls = false) => {
   if (includeGalleryUrls) {
     compact.gallery = rawGallery.map((entry, idx) =>
       isDataUrl(entry)
-        ? `${baseUrl}/api/projects/${project.id}/gallery/${idx}?w=1200&v=${v}`
+        ? `${baseUrl}/api/projects/${project.id}/gallery/${idx}?w=1200&v=${versionTag(project, entry)}`
         : entry
     );
   } else {
@@ -68,6 +69,9 @@ export const getProject = async (req, res) => {
 
 export const getProjectImage = async (req, res) => {
   const { id } = req.params;
+  if (trySendCachedImage(req, res, `project_${id}_cover`)) {
+    return;
+  }
   const { data: project, error } = await supabase
     .from('projects')
     .select('id, image')
@@ -84,6 +88,9 @@ export const getProjectGalleryImage = async (req, res) => {
   const idx = parseInt(index, 10);
   if (!Number.isInteger(idx) || idx < 0) {
     return res.status(400).json({ success: false, message: 'Invalid image index' });
+  }
+  if (trySendCachedImage(req, res, `project_${id}_gal_${idx}`)) {
+    return;
   }
   const { data: project, error } = await supabase
     .from('projects')

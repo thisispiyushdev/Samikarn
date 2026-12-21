@@ -4,6 +4,7 @@ import {
   getBaseUrl,
   isDataUrl,
   sendDataUrlImage,
+  trySendCachedImage,
   versionTag,
 } from '../utils/imageResponse.js';
 
@@ -34,7 +35,7 @@ export const listGallery = async (req, res) => {
       const imageUrl = !hasImage
         ? ''
         : isDataUrl(item.image)
-          ? `${baseUrl}/api/gallery/${item.id}/image?w=${width}&v=${versionTag(item)}`
+          ? `${baseUrl}/api/gallery/${item.id}/image?w=${width}&v=${versionTag(item, item.image)}`
           : item.image;
       const { image: _raw, ...rest } = item;
       return { ...rest, image: imageUrl };
@@ -47,6 +48,9 @@ export const listGallery = async (req, res) => {
 
 export const getGalleryImage = async (req, res) => {
   const { id } = req.params;
+  if (trySendCachedImage(req, res, `gallery_${id}`)) {
+    return;
+  }
   const { data: item, error } = await supabase
     .from('moments_gallery')
     .select('id, image, created_at')
