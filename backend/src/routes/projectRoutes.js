@@ -8,7 +8,7 @@ const router = express.Router();
 router.get('/', cacheMiddleware(900), listProjects);
 router.get('/:id/image', getProjectImage);
 router.get('/:id/gallery/:index', getProjectGalleryImage);
-router.get('/:id', getProject);
+router.get('/:id', cacheMiddleware(900), getProject);
 router.post('/', requireAuth, clearCache('/api/projects'), createProject);
 router.put('/:id', requireAuth, clearCache('/api/projects'), updateProject);
 router.delete('/:id', requireAuth, clearCache('/api/projects'), deleteProject);
