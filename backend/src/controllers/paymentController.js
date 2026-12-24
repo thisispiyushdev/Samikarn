@@ -220,3 +220,24 @@ export const deleteDonation = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Internal Server Error' });
   }
 };
+
+// @desc    Bulk delete donation records
+// @route   POST /api/payment/donations/bulk-delete
+// @access  Private (Admin)
+export const bulkDeleteDonations = async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(Boolean) : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, message: 'No donation records selected' });
+    }
+    const { error } = await supabase.from('donations').delete().in('id', ids);
+    if (error) {
+      console.error('Error bulk deleting donations:', error);
+      return res.status(500).json({ success: false, message: 'Failed to delete selected records' });
+    }
+    return res.status(200).json({ success: true, deletedCount: ids.length, message: `${ids.length} donation record(s) deleted` });
+  } catch (error) {
+    console.error('Error bulk deleting donations:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error' });
+  }
+};

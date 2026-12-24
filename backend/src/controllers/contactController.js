@@ -163,3 +163,24 @@ export const deleteContact = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Internal Server Error' });
   }
 };
+
+// @desc    Bulk delete contact messages
+// @route   POST /api/contact/bulk-delete
+// @access  Private (Admin)
+export const bulkDeleteContacts = async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(Boolean) : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, message: 'No messages selected' });
+    }
+    const { error } = await supabase.from('contacts').delete().in('id', ids);
+    if (error) {
+      console.error('Error bulk deleting contacts:', error);
+      return res.status(500).json({ success: false, message: 'Failed to delete selected messages' });
+    }
+    return res.status(200).json({ success: true, deletedCount: ids.length, message: `${ids.length} message(s) deleted` });
+  } catch (error) {
+    console.error('Error bulk deleting contacts:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error' });
+  }
+};

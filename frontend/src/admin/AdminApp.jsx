@@ -481,28 +481,40 @@ const Donations = ({ showToast }) => {
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, ids: [] });
   const [deleting, setDeleting] = useState(false);
 
-  const handleDeleteDonation = async () => {
-    if (!confirmDelete.id) return;
+  const handleDeleteDonations = async () => {
+    const ids = confirmDelete.ids;
+    if (!ids || ids.length === 0) return;
     setDeleting(true);
     try {
-      const res = await fetch(`${apiBase}/api/payment/donations/${confirmDelete.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` }
-      });
+      const isBulk = ids.length > 1;
+      const res = await fetch(
+        isBulk ? `${apiBase}/api/payment/donations/bulk-delete` : `${apiBase}/api/payment/donations/${ids[0]}`,
+        {
+          method: isBulk ? 'POST' : 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('admin_token')}`
+          },
+          body: isBulk ? JSON.stringify({ ids }) : undefined
+        }
+      );
       const data = await res.json();
       if (data.success) {
-        setDonations(prev => prev.filter(d => d.id !== confirmDelete.id));
-        showToast('Donation record deleted', 'success');
-        setConfirmDelete({ open: false, id: null });
+        const idSet = new Set(ids);
+        setDonations(prev => prev.filter(d => !idSet.has(d.id)));
+        setSelectedIds(prev => prev.filter(id => !idSet.has(id)));
+        showToast(isBulk ? `${ids.length} donation record(s) deleted` : 'Donation record deleted', 'success');
+        setConfirmDelete({ open: false, ids: [] });
       } else {
-        showToast(data.message || 'Failed to delete donation record', 'error');
+        showToast(data.message || 'Failed to delete donation record(s)', 'error');
       }
     } catch (err) {
       console.error(err);
-      showToast('Failed to delete donation record', 'error');
+      showToast('Failed to delete donation record(s)', 'error');
     } finally {
       setDeleting(false);
     }
@@ -516,6 +528,7 @@ const Donations = ({ showToast }) => {
       const data = await res.json();
       if (data.success) {
         setDonations(data.donations);
+        setSelectedIds([]);
       } else {
         showToast(data.message || 'Failed to fetch donations', 'error');
       }
@@ -537,27 +550,63 @@ const Donations = ({ showToast }) => {
     (d.pan_number || '').toLowerCase().includes(search.toLowerCase())
   );
 
+  const allFilteredSelected = filtered.length > 0 && filtered.every(d => selectedIds.includes(d.id));
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filtered.map(d => d.id));
+      setSelectedIds(prev => prev.filter(id => !filteredSet.has(id)));
+    } else {
+      setSelectedIds(prev => Array.from(new Set([...prev, ...filtered.map(d => d.id)])));
+    }
+  };
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
   return (
     <div className="space-y-8">
       <ConfirmModal
         isOpen={confirmDelete.open}
-        title="Delete Donation Record?"
-        message="This will permanently remove this donation record from the database."
-        onConfirm={handleDeleteDonation}
-        onCancel={() => setConfirmDelete({ open: false, id: null })}
+        title={confirmDelete.ids.length > 1 ? `Delete ${confirmDelete.ids.length} Donation Records?` : "Delete Donation Record?"}
+        message={confirmDelete.ids.length > 1
+          ? `This will permanently remove ${confirmDelete.ids.length} selected donation records from the database.`
+          : "This will permanently remove this donation record from the database."}
+        onConfirm={handleDeleteDonations}
+        onCancel={() => setConfirmDelete({ open: false, ids: [] })}
         loading={deleting}
       />
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <button onClick={() => { setLoading(true); fetchDonations(); }} className="flex-none p-3 rounded-full bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-gray-600 transition-all active:scale-95" title="Refresh"><RefreshCcw size={18} /></button>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center gap-3 w-full md:w-auto flex-1">
+          <button onClick={() => { setLoading(true); fetchDonations(); }} className="flex-none p-3 rounded-full bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-gray-600 transition-all active:scale-95" title="Refresh"><RefreshCcw size={18} /></button>
           <div className="relative group flex-1 w-full md:max-w-md">
-          <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-          <input 
-            value={search} 
-            onChange={(e) => setSearch(e.target.value)} 
-            placeholder="Search Donations..." 
-            className="pl-12 pr-6 py-3 rounded-xl bg-white border border-gray-200 shadow-sm outline-none transition-all w-full font-medium text-gray-900" 
-          />
+            <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input 
+              value={search} 
+              onChange={(e) => setSearch(e.target.value)} 
+              placeholder="Search Donations..." 
+              className="pl-12 pr-6 py-3 rounded-xl bg-white border border-gray-200 shadow-sm outline-none transition-all w-full font-medium text-gray-900" 
+            />
+          </div>
         </div>
+        {selectedIds.length > 0 && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold transition-colors"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete({ open: true, ids: selectedIds })}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-sm transition-colors"
+            >
+              <Trash2 size={16} />
+              <span>Delete Selected ({selectedIds.length})</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <SpotlightCard title="Donation Records" subtitle="Overview of all transactions">
@@ -568,7 +617,16 @@ const Donations = ({ showToast }) => {
             <table className="w-full text-left text-sm text-gray-500 whitespace-nowrap">
               <thead className="text-xs uppercase bg-gray-50 text-gray-700">
                 <tr>
-                  <th className="px-6 py-4 font-bold rounded-tl-xl">Donor</th>
+                  <th className="pl-6 pr-2 py-4 rounded-tl-xl w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all donations"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAll}
+                      className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-gray-900"
+                    />
+                  </th>
+                  <th className="px-6 py-4 font-bold">Donor</th>
                   <th className="px-6 py-4 font-bold">Contact</th>
                   <th className="px-6 py-4 font-bold">PAN Number</th>
                   <th className="px-6 py-4 font-bold">Amount</th>
@@ -578,8 +636,19 @@ const Donations = ({ showToast }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filtered.map(d => (
-                  <tr key={d.id} className="hover:bg-gray-50/50 transition-colors">
+                {filtered.map(d => {
+                  const isSelected = selectedIds.includes(d.id);
+                  return (
+                  <tr key={d.id} className={cn("transition-colors", isSelected ? "bg-red-50/50" : "hover:bg-gray-50/50")}>
+                    <td className="pl-6 pr-2 py-4">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select donation from ${d.name}`}
+                        checked={isSelected}
+                        onChange={() => toggleSelect(d.id)}
+                        className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-gray-900"
+                      />
+                    </td>
                     <td className="px-6 py-4">
                       <div className="font-semibold text-gray-900">{d.name}</div>
                       <div className="text-xs">{d.email}</div>
@@ -603,14 +672,15 @@ const Donations = ({ showToast }) => {
                       <button
                         type="button"
                         aria-label={`Delete donation from ${d.name}`}
-                        onClick={() => setConfirmDelete({ open: true, id: d.id })}
+                        onClick={() => setConfirmDelete({ open: true, ids: [d.id] })}
                         className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
                       >
                         <Trash2 size={16} />
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -624,28 +694,40 @@ const Messages = ({ showToast }) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, ids: [] });
   const [deleting, setDeleting] = useState(false);
 
-  const handleDeleteMessage = async () => {
-    if (!confirmDelete.id) return;
+  const handleDeleteMessages = async () => {
+    const ids = confirmDelete.ids;
+    if (!ids || ids.length === 0) return;
     setDeleting(true);
     try {
-      const res = await fetch(`${apiBase}/api/contact/${confirmDelete.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` }
-      });
+      const isBulk = ids.length > 1;
+      const res = await fetch(
+        isBulk ? `${apiBase}/api/contact/bulk-delete` : `${apiBase}/api/contact/${ids[0]}`,
+        {
+          method: isBulk ? 'POST' : 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('admin_token')}`
+          },
+          body: isBulk ? JSON.stringify({ ids }) : undefined
+        }
+      );
       const data = await res.json();
       if (data.success) {
-        setMessages(prev => prev.filter(m => m.id !== confirmDelete.id));
-        showToast('Message deleted', 'success');
-        setConfirmDelete({ open: false, id: null });
+        const idSet = new Set(ids);
+        setMessages(prev => prev.filter(m => !idSet.has(m.id)));
+        setSelectedIds(prev => prev.filter(id => !idSet.has(id)));
+        showToast(isBulk ? `${ids.length} message(s) deleted` : 'Message deleted', 'success');
+        setConfirmDelete({ open: false, ids: [] });
       } else {
-        showToast(data.message || 'Failed to delete message', 'error');
+        showToast(data.message || 'Failed to delete message(s)', 'error');
       }
     } catch (err) {
       console.error(err);
-      showToast('Failed to delete message', 'error');
+      showToast('Failed to delete message(s)', 'error');
     } finally {
       setDeleting(false);
     }
@@ -659,6 +741,7 @@ const Messages = ({ showToast }) => {
       const data = await res.json();
       if (data.success) {
         setMessages(data.contacts);
+        setSelectedIds([]);
       } else {
         showToast(data.message || 'Failed to fetch messages', 'error');
       }
@@ -679,27 +762,63 @@ const Messages = ({ showToast }) => {
     (m.email || '').toLowerCase().includes(search.toLowerCase())
   );
 
+  const allFilteredSelected = filtered.length > 0 && filtered.every(m => selectedIds.includes(m.id));
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filtered.map(m => m.id));
+      setSelectedIds(prev => prev.filter(id => !filteredSet.has(id)));
+    } else {
+      setSelectedIds(prev => Array.from(new Set([...prev, ...filtered.map(m => m.id)])));
+    }
+  };
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
   return (
     <div className="space-y-8">
       <ConfirmModal
         isOpen={confirmDelete.open}
-        title="Delete Contact Message?"
-        message="This will permanently remove this message from the database."
-        onConfirm={handleDeleteMessage}
-        onCancel={() => setConfirmDelete({ open: false, id: null })}
+        title={confirmDelete.ids.length > 1 ? `Delete ${confirmDelete.ids.length} Contact Messages?` : "Delete Contact Message?"}
+        message={confirmDelete.ids.length > 1
+          ? `This will permanently remove ${confirmDelete.ids.length} selected messages from the database.`
+          : "This will permanently remove this message from the database."}
+        onConfirm={handleDeleteMessages}
+        onCancel={() => setConfirmDelete({ open: false, ids: [] })}
         loading={deleting}
       />
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <button onClick={() => { setLoading(true); fetchMessages(); }} className="flex-none p-3 rounded-full bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-gray-600 transition-all active:scale-95" title="Refresh"><RefreshCcw size={18} /></button>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center gap-3 w-full md:w-auto flex-1">
+          <button onClick={() => { setLoading(true); fetchMessages(); }} className="flex-none p-3 rounded-full bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-gray-600 transition-all active:scale-95" title="Refresh"><RefreshCcw size={18} /></button>
           <div className="relative group flex-1 w-full md:max-w-md">
-          <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-          <input 
-            value={search} 
-            onChange={(e) => setSearch(e.target.value)} 
-            placeholder="Search Messages..." 
-            className="pl-12 pr-6 py-3 rounded-xl bg-white border border-gray-200 shadow-sm outline-none transition-all w-full font-medium text-gray-900" 
-          />
+            <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input 
+              value={search} 
+              onChange={(e) => setSearch(e.target.value)} 
+              placeholder="Search Messages..." 
+              className="pl-12 pr-6 py-3 rounded-xl bg-white border border-gray-200 shadow-sm outline-none transition-all w-full font-medium text-gray-900" 
+            />
+          </div>
         </div>
+        {selectedIds.length > 0 && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold transition-colors"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete({ open: true, ids: selectedIds })}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-sm transition-colors"
+            >
+              <Trash2 size={16} />
+              <span>Delete Selected ({selectedIds.length})</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <SpotlightCard title="Contact Messages" subtitle="Messages received from the contact form">
@@ -710,7 +829,16 @@ const Messages = ({ showToast }) => {
             <table className="w-full text-left text-sm text-gray-500 whitespace-nowrap">
               <thead className="text-xs uppercase bg-gray-50 text-gray-700">
                 <tr>
-                  <th className="px-6 py-4 font-bold rounded-tl-xl">Sender</th>
+                  <th className="pl-6 pr-2 py-4 rounded-tl-xl w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all messages"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAll}
+                      className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-gray-900"
+                    />
+                  </th>
+                  <th className="px-6 py-4 font-bold">Sender</th>
                   <th className="px-6 py-4 font-bold">Subject</th>
                   <th className="px-6 py-4 font-bold">Message</th>
                   <th className="px-6 py-4 font-bold">Date</th>
@@ -718,8 +846,19 @@ const Messages = ({ showToast }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filtered.map(m => (
-                  <tr key={m.id} className="hover:bg-gray-50/50 transition-colors">
+                {filtered.map(m => {
+                  const isSelected = selectedIds.includes(m.id);
+                  return (
+                  <tr key={m.id} className={cn("transition-colors", isSelected ? "bg-red-50/50" : "hover:bg-gray-50/50")}>
+                    <td className="pl-6 pr-2 py-4">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select message from ${m.name}`}
+                        checked={isSelected}
+                        onChange={() => toggleSelect(m.id)}
+                        className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-gray-900"
+                      />
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-semibold text-gray-900">{m.name}</div>
                       <div className="text-xs">{m.email}</div>
@@ -733,14 +872,15 @@ const Messages = ({ showToast }) => {
                       <button
                         type="button"
                         aria-label={`Delete message from ${m.name}`}
-                        onClick={() => setConfirmDelete({ open: true, id: m.id })}
+                        onClick={() => setConfirmDelete({ open: true, ids: [m.id] })}
                         className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
                       >
                         <Trash2 size={16} />
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
