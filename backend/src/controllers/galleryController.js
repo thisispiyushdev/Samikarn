@@ -9,6 +9,7 @@ import {
   trySendCachedImage,
   versionTag,
 } from '../utils/imageResponse.js';
+import { invalidateBootstrapSnapshot } from '../utils/cacheWarmer.js';
 
 export const listGallery = async (req, res) => {
   const isCompact = req.query.compact === '1' || req.query.format === 'urls';
@@ -66,6 +67,7 @@ export const createGallery = async (req, res) => {
   const { data: gallery, error } = await supabase.from('moments_gallery').insert([req.body]).select().single();
   if (error) return res.status(500).json({ success: false, message: error.message });
   if (gallery?.id) bumpImageVersion('gallery', gallery.id);
+  invalidateBootstrapSnapshot();
   return res.status(201).json({ success: true, gallery });
 };
 
@@ -75,6 +77,7 @@ export const updateGallery = async (req, res) => {
   if (error) return res.status(500).json({ success: false, message: error.message });
   clearImageCacheByPrefix(`gallery_${id}_`);
   bumpImageVersion('gallery', id);
+  invalidateBootstrapSnapshot();
   return res.status(200).json({ success: true, gallery });
 };
 
@@ -83,5 +86,6 @@ export const deleteGallery = async (req, res) => {
   const { error } = await supabase.from('moments_gallery').delete().eq('id', id);
   if (error) return res.status(500).json({ success: false, message: error.message });
   clearImageCacheByPrefix(`gallery_${id}_`);
+  invalidateBootstrapSnapshot();
   return res.status(200).json({ success: true });
 };

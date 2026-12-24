@@ -23,29 +23,61 @@ const TestimonialCard = ({ name, role, text, avatar }) => (
   </div>
 );
 
-const Testimonials = () => {
-  const [testimonials, setTestimonials] = useState([]);
-  const [loading, setLoading] = useState(true);
+const Testimonials = ({ initialTestimonials = null }) => {
+  const [testimonials, setTestimonials] = useState(() =>
+    Array.isArray(initialTestimonials)
+      ? initialTestimonials.filter((t) => t.is_active !== false)
+      : []
+  );
+  const [loading, setLoading] = useState(!Array.isArray(initialTestimonials));
 
   useEffect(() => {
-    const fetchTestimonials = async () => {
-      try {
-        const res = await cachedFetch(`${apiBase}/api/testimonials?compact=1`);
-        const data = await res.json();
-        if (data.success) {
-           setTestimonials(data.testimonials.filter(t => t.is_active));
-        }
-      } catch (err) {
-        console.error("Failed to load testimonials:", err);
-      } finally {
-        setLoading(false);
+    if (Array.isArray(initialTestimonials)) {
+      setTestimonials(initialTestimonials.filter((t) => t.is_active !== false));
+      setLoading(false);
+      return;
+    }
+
+    const applyTestimonials = (data) => {
+      if (data?.success && Array.isArray(data.testimonials)) {
+        setTestimonials(data.testimonials.filter((t) => t.is_active !== false));
       }
     };
-    fetchTestimonials();
-  }, []);
+
+    cachedFetch(`${apiBase}/api/testimonials?compact=1`, {
+      onRevalidate: applyTestimonials,
+    })
+      .then((res) => res.json())
+      .then(applyTestimonials)
+      .catch((err) => {
+        console.error("Failed to load testimonials:", err);
+      })
+      .finally(() => setLoading(false));
+  }, [initialTestimonials]);
 
   if (loading) {
-     return <div className="py-10 md:py-24 text-center">Loading stories...</div>;
+     return (
+       <section className="py-12 md:py-24 bg-gray-50">
+         <div className="max-w-7xl mx-auto px-4">
+           <div className="h-10 w-64 bg-gray-200 rounded-lg mx-auto mb-10 animate-pulse" />
+           <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+             {[0, 1, 2].map((i) => (
+               <div key={i} className="bg-white rounded-xl p-6 border border-gray-100 h-44 animate-pulse space-y-4">
+                 <div className="flex items-center gap-3">
+                   <div className="w-12 h-12 rounded-full bg-gray-200" />
+                   <div className="space-y-2 flex-1">
+                     <div className="h-4 w-28 bg-gray-200 rounded" />
+                     <div className="h-3 w-20 bg-gray-100 rounded" />
+                   </div>
+                 </div>
+                 <div className="h-3 w-full bg-gray-100 rounded" />
+                 <div className="h-3 w-4/5 bg-gray-100 rounded" />
+               </div>
+             ))}
+           </div>
+         </div>
+       </section>
+     );
   }
 
   if (testimonials.length === 0) {

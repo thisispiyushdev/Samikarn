@@ -12,16 +12,16 @@ const HERO_MOBILE = '/hero_bg-mobile.webp';
 const getOptimalHeroWidth = () =>
   typeof window !== 'undefined' && window.innerWidth <= 768 ? 800 : 1440;
 
-const HeroSection = () => {
+const HeroSection = ({ initialMedia = null }) => {
   const [currentHeroIdx, setCurrentHeroIdx] = useState(0);
   const [heroImages, setHeroImages] = useState([HERO_DESKTOP]);
   const [failedSlides, setFailedSlides] = useState({});
 
   useEffect(() => {
-    const width = getOptimalHeroWidth();
     const applyMedia = (data) => {
-      if (data?.success && Array.isArray(data.media) && data.media.length > 0) {
-        const extras = data.media
+      const list = Array.isArray(data) ? data : data?.media;
+      if (Array.isArray(list) && list.length > 0) {
+        const extras = list
           .filter((m) => m.type === 'image')
           .map((m) => m.mainImage || m.url)
           .filter(Boolean);
@@ -31,6 +31,12 @@ const HeroSection = () => {
       }
     };
 
+    if (Array.isArray(initialMedia)) {
+      applyMedia(initialMedia);
+      return;
+    }
+
+    const width = getOptimalHeroWidth();
     cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/media?compact=1&w=${width}`, {
       onRevalidate: applyMedia,
     })
@@ -39,7 +45,7 @@ const HeroSection = () => {
       .catch((err) => {
         console.error('Failed to fetch carousel images:', err);
       });
-  }, []);
+  }, [initialMedia]);
 
   const validIndices = heroImages
     .map((_, idx) => idx)

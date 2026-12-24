@@ -9,6 +9,7 @@ import {
   trySendCachedImage,
   versionTag,
 } from '../utils/imageResponse.js';
+import { invalidateBootstrapSnapshot } from '../utils/cacheWarmer.js';
 
 const isDeadBlobUrl = (val) => typeof val === 'string' && val.startsWith('blob:');
 const isValidImageValue = (val) =>
@@ -170,6 +171,7 @@ export const createProject = async (req, res) => {
   const { data: project, error } = await supabase.from('projects').insert([payload]).select().single();
   if (error) return res.status(500).json({ success: false, message: error.message });
   if (project?.id) bumpImageVersion('project', project.id);
+  invalidateBootstrapSnapshot();
   return res.status(201).json({ success: true, project });
 };
 
@@ -180,6 +182,7 @@ export const updateProject = async (req, res) => {
   if (error) return res.status(500).json({ success: false, message: error.message });
   clearImageCacheByPrefix(`project_${id}_`);
   bumpImageVersion('project', id);
+  invalidateBootstrapSnapshot();
   return res.status(200).json({ success: true, project });
 };
 
@@ -188,5 +191,6 @@ export const deleteProject = async (req, res) => {
   const { error } = await supabase.from('projects').delete().eq('id', id);
   if (error) return res.status(500).json({ success: false, message: error.message });
   clearImageCacheByPrefix(`project_${id}_`);
+  invalidateBootstrapSnapshot();
   return res.status(200).json({ success: true });
 };

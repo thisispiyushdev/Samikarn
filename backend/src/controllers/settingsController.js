@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase.js';
+import { invalidateBootstrapSnapshot } from '../utils/cacheWarmer.js';
 
 export const getSettings = async (req, res) => {
   let { data: doc, error } = await supabase.from('settings').select('*').maybeSingle();
@@ -56,5 +57,6 @@ export const updateSettings = async (req, res) => {
   const formatted = { ...updated, impactStats: updated.impact_stats };
   delete formatted.impact_stats;
   
+  invalidateBootstrapSnapshot();
   return res.status(200).json({ success: true, settings: formatted });
 };

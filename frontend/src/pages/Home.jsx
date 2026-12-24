@@ -19,9 +19,13 @@ import Testimonials from "../components/sections/Testimonials";
 import SEO from "../components/SEO";
 import Snap3DCarousel from "../components/sections/Snap3DCarousel";
 
-import { cachedFetch } from "../utils/cachedFetch";
+import { cachedFetch, seedCachedFetch } from "../utils/cachedFetch";
+
+const apiBase = import.meta.env.VITE_API_BASE_URL || "";
 
 const Home = () => {
+  const [heroMedia, setHeroMedia] = useState(null);
+  const [testimonialsData, setTestimonialsData] = useState(null);
   const [galleryItems, setGalleryItems] = useState([]);
   const [galleryLoading, setGalleryLoading] = useState(true);
   const [galleryError, setGalleryError] = useState("");
@@ -34,58 +38,112 @@ const Home = () => {
   });
   const [liveProjects, setLiveProjects] = useState([]);
 
-  const fetchGallery = () => {
+  const warmBrowserImages = (mediaList = [], galleryList = []) => {
+    if (typeof window === "undefined") return;
+    // Gently warm first 2 hero slides & first 3 gallery cards for crisp instant paint
+    const urls = [
+      ...mediaList.slice(0, 2).map((m) => m.mainImage || m.url),
+      ...galleryList.slice(0, 3).map((g) => g.image),
+    ].filter(Boolean);
+    urls.forEach((src) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+    });
+  };
+
+  const applyBootstrap = (data) => {
+    if (!data?.success) return false;
+    if (data.settings?.impactStats) {
+      setImpactStats(data.settings.impactStats);
+      seedCachedFetch(`${apiBase}/api/settings`, { success: true, settings: data.settings });
+    }
+    if (Array.isArray(data.media)) {
+      setHeroMedia(data.media);
+      const mw = typeof window !== "undefined" && window.innerWidth <= 768 ? 800 : 1440;
+      seedCachedFetch(`${apiBase}/api/media?compact=1&w=${mw}`, { success: true, media: data.media });
+    }
+    if (Array.isArray(data.gallery)) {
+      const activeGallery = data.gallery.filter((item) => item.is_active !== false);
+      setGalleryItems(activeGallery);
+      setGalleryError("");
+      setGalleryLoading(false);
+      seedCachedFetch(`${apiBase}/api/gallery?compact=1&w=800`, { success: true, gallery: activeGallery });
+    }
+    if (Array.isArray(data.projects)) {
+      setLiveProjects(data.projects);
+      seedCachedFetch(`${apiBase}/api/projects?compact=1&w=800`, { success: true, projects: data.projects });
+    }
+    if (Array.isArray(data.testimonials)) {
+      setTestimonialsData(data.testimonials);
+      seedCachedFetch(`${apiBase}/api/testimonials?compact=1`, { success: true, testimonials: data.testimonials });
+    }
+    if (Array.isArray(data.causes)) {
+      seedCachedFetch(`${apiBase}/api/causes`, { success: true, causes: data.causes });
+    }
+    warmBrowserImages(data.media || [], data.gallery || []);
+    return true;
+  };
+
+  const fetchFallbackIndividual = () => {
+    cachedFetch(`${apiBase}/api/gallery?compact=1&w=800`, {
+      onRevalidate: (d) => {
+        if (d?.success && Array.isArray(d.gallery)) {
+          setGalleryItems(d.gallery.filter((item) => item.is_active !== false));
+          setGalleryError("");
+        }
+      },
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.gallery)) {
+          setGalleryItems(data.gallery.filter((item) => item.is_active !== false));
+        } else {
+          setGalleryError("Unable to load moments.");
+        }
+      })
+      .catch(() => setGalleryError("Unable to reach the server right now. Please try again."))
+      .finally(() => setGalleryLoading(false));
+
+    cachedFetch(`${apiBase}/api/settings`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.success && data.settings?.impactStats) setImpactStats(data.settings.impactStats);
+      })
+      .catch(() => {});
+
+    cachedFetch(`${apiBase}/api/projects?compact=1&w=800`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.projects)) setLiveProjects(data.projects);
+      })
+      .catch(() => {});
+  };
+
+  const fetchBootstrap = () => {
     setGalleryLoading(true);
     setGalleryError("");
-    const applyGallery = (data) => {
-      if (data?.success && Array.isArray(data.gallery)) {
-        setGalleryItems(data.gallery.filter((item) => item.is_active !== false));
-        setGalleryError("");
-      } else if (data?.message) {
-        setGalleryError(data.message);
-      }
-    };
-
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/gallery?compact=1&w=800`, {
-      onRevalidate: applyGallery,
-    })
+    const mw = typeof window !== "undefined" && window.innerWidth <= 768 ? 800 : 1440;
+    cachedFetch(`${apiBase}/api/bootstrap?mw=${mw}&gw=800`, {
+      onRevalidate: applyBootstrap,
+    }, 180000)
       .then((r) => {
-        if (!r.ok) throw new Error("Failed to fetch gallery");
+        if (!r.ok) throw new Error("bootstrap failed");
         return r.json();
       })
-      .then(applyGallery)
-      .catch(() => {
-        setGalleryError("Unable to reach the server right now. Please try again.");
+      .then((data) => {
+        if (!applyBootstrap(data)) {
+          fetchFallbackIndividual();
+        }
       })
-      .finally(() => setGalleryLoading(false));
+      .catch(() => {
+        // Fallback seamlessly if backend hasn't deployed /api/bootstrap yet
+        fetchFallbackIndividual();
+      });
   };
 
   useEffect(() => {
-    fetchGallery();
-
-    const applySettings = (data) => {
-      if (data?.success && data.settings?.impactStats) {
-        setImpactStats(data.settings.impactStats);
-      }
-    };
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/settings`, {
-      onRevalidate: applySettings,
-    })
-      .then((r) => r.json())
-      .then(applySettings)
-      .catch(() => {});
-
-    const applyProjects = (data) => {
-      if (data?.success && Array.isArray(data.projects)) {
-        setLiveProjects(data.projects);
-      }
-    };
-    cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ""}/api/projects?compact=1&w=800`, {
-      onRevalidate: applyProjects,
-    })
-      .then((r) => r.json())
-      .then(applyProjects)
-      .catch(() => {});
+    fetchBootstrap();
   }, []);
 
   const openModal = (event) => {
@@ -123,7 +181,7 @@ const Home = () => {
         path="/"
       />
       {/* Hero Section */}
-      <HeroSection />
+      <HeroSection initialMedia={heroMedia} />
 
       {/* Impact Stats */}
       <ImpactStats stats={impactStats} />
@@ -179,7 +237,7 @@ const Home = () => {
         items={galleryItems}
         loading={galleryLoading}
         error={galleryError}
-        onRetry={fetchGallery}
+        onRetry={fetchBootstrap}
         isPaused={!!selectedEvent}
         onImageClick={(item, idx) => openModal(galleryItems[idx])}
       />
@@ -292,7 +350,7 @@ const Home = () => {
       </AnimatePresence>
 
       {/* Testimonials */}
-      <Testimonials />
+      <Testimonials initialTestimonials={testimonialsData} />
 
       {/* CTA */}
       <section className="py-12 md:py-24 bg-secondary relative overflow-hidden">

@@ -7,15 +7,22 @@ let sharpLoaderPromise = null;
 const loadSharp = async () => {
   if (!sharpLoaderPromise) {
     sharpLoaderPromise = import('sharp')
-      .then((mod) => mod.default || mod)
+      .then((mod) => {
+        const sharp = mod.default || mod;
+        // Prevent thread contention & memory spikes on small Render instances
+        if (typeof sharp.concurrency === 'function') {
+          sharp.concurrency(1);
+        }
+        return sharp;
+      })
       .catch(() => null);
   }
   return sharpLoaderPromise;
 };
 
-// Bounded LRU memory cache + tmp disk cache so repeated image hits skip Supabase completely
-const MAX_CACHE_ENTRIES = 120;
+const MAX_CACHE_ENTRIES = 160;
 const imageCache = new Map();
+const inFlightEncodes = new Map();
 const versionMap = new Map();
 const DISK_CACHE_DIR = path.join(os.tmpdir(), 'samikaran-img-cache');
 
@@ -88,18 +95,23 @@ const setOnDisk = (key, entry) => {
       JSON.stringify({ mime: entry.mime, etag: entry.etag })
     );
   } catch {
-    // ignore disk write failures on constrained hosts
+    // ignore disk write failures
   }
+};
+
+const buildCacheKey = (cacheKeyPrefix, width, quality, v = '') => {
+  const safeV = typeof v === 'string' ? v.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+  return `${cacheKeyPrefix}_w${width}_q${quality}${safeV ? `_v${safeV}` : ''}`;
 };
 
 const getCacheKey = (req, cacheKeyPrefix) => {
   const requestedWidth = Math.min(1920, Math.max(0, parseInt(req.query.w, 10) || 0));
-  const requestedQuality = Math.min(90, Math.max(40, parseInt(req.query.q, 10) || 76));
-  const v = typeof req.query.v === 'string' ? req.query.v.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+  const requestedQuality = Math.min(90, Math.max(40, parseInt(req.query.q, 10) || 74));
+  const v = typeof req.query.v === 'string' ? req.query.v : '';
   return {
     requestedWidth,
     requestedQuality,
-    cacheKey: `${cacheKeyPrefix}_w${requestedWidth}_q${requestedQuality}${v ? `_v${v}` : ''}`,
+    cacheKey: buildCacheKey(cacheKeyPrefix, requestedWidth, requestedQuality, v),
     hasVersion: Boolean(v),
   };
 };
@@ -121,7 +133,6 @@ const writeImageResponse = (req, res, entry, isImmutable) => {
   return res.status(200).send(entry.buffer);
 };
 
-// Check RAM + disk cache BEFORE hitting Supabase (saves 1-2s DB round-trip per image!)
 export const trySendCachedImage = (req, res, cacheKeyPrefix) => {
   const { cacheKey, hasVersion } = getCacheKey(req, cacheKeyPrefix);
   const entry = getFromMemory(cacheKey) || getFromDisk(cacheKey);
@@ -150,6 +161,68 @@ export const versionTag = (item, rawImage = '') => {
   return Number.isFinite(ts) ? String(ts) : '1';
 };
 
+const encodeAndCacheEntry = async (dataUrl, cacheKey, width, quality) => {
+  const existing = getFromMemory(cacheKey) || getFromDisk(cacheKey);
+  if (existing) return existing;
+
+  if (inFlightEncodes.has(cacheKey)) {
+    return inFlightEncodes.get(cacheKey);
+  }
+
+  const job = (async () => {
+    try {
+      const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s);
+      if (!match) return null;
+
+      const origMime = match[1];
+      const rawBuffer = Buffer.from(match[2], 'base64');
+      let outBuffer = rawBuffer;
+      let outMime = origMime;
+
+      const sharp = await loadSharp();
+      if (sharp && origMime !== 'image/svg+xml' && origMime !== 'image/gif') {
+        try {
+          let pipeline = sharp(rawBuffer).rotate();
+          if (width > 0) {
+            pipeline = pipeline.resize({
+              width,
+              withoutEnlargement: true,
+            });
+          }
+          // effort: 2 gives ~3x faster CPU encoding on Render free tier with crisp quality
+          outBuffer = await pipeline
+            .webp({ quality, effort: 2 })
+            .toBuffer();
+          outMime = 'image/webp';
+        } catch {
+          outBuffer = rawBuffer;
+          outMime = origMime;
+        }
+      }
+
+      const etag = `"${crypto.createHash('sha1').update(outBuffer).digest('hex').slice(0, 16)}"`;
+      const entry = { buffer: outBuffer, mime: outMime, etag };
+      setInMemory(cacheKey, entry);
+      setOnDisk(cacheKey, entry);
+      return entry;
+    } finally {
+      inFlightEncodes.delete(cacheKey);
+    }
+  })();
+
+  inFlightEncodes.set(cacheKey, job);
+  return job;
+};
+
+// Pre-warm helper called in background on startup & after admin edits
+export const prewarmDataUrlImage = async (dataUrl, cacheKeyPrefix, width = 800, v = '', quality = 74) => {
+  if (!isDataUrl(dataUrl)) return false;
+  const cacheKey = buildCacheKey(cacheKeyPrefix, width, quality, v);
+  if (getFromMemory(cacheKey) || getFromDisk(cacheKey)) return true;
+  const entry = await encodeAndCacheEntry(dataUrl, cacheKey, width, quality);
+  return Boolean(entry);
+};
+
 export const sendDataUrlImage = async (req, res, dataUrl, cacheKeyPrefix) => {
   if (!dataUrl || typeof dataUrl !== 'string') {
     return res.status(404).json({ success: false, message: 'Image not found' });
@@ -159,47 +232,14 @@ export const sendDataUrlImage = async (req, res, dataUrl, cacheKeyPrefix) => {
     return res.redirect(302, dataUrl);
   }
 
-  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s);
-  if (!match) {
-    return res.status(404).json({ success: false, message: 'Invalid image data' });
-  }
-
   const { requestedWidth, requestedQuality, cacheKey, hasVersion } = getCacheKey(
     req,
     cacheKeyPrefix
   );
 
-  let entry = getFromMemory(cacheKey) || getFromDisk(cacheKey);
+  const entry = await encodeAndCacheEntry(dataUrl, cacheKey, requestedWidth, requestedQuality);
   if (!entry) {
-    const origMime = match[1];
-    const rawBuffer = Buffer.from(match[2], 'base64');
-    let outBuffer = rawBuffer;
-    let outMime = origMime;
-
-    const sharp = await loadSharp();
-    if (sharp && origMime !== 'image/svg+xml' && origMime !== 'image/gif') {
-      try {
-        let pipeline = sharp(rawBuffer).rotate();
-        if (requestedWidth > 0) {
-          pipeline = pipeline.resize({
-            width: requestedWidth,
-            withoutEnlargement: true,
-          });
-        }
-        outBuffer = await pipeline
-          .webp({ quality: requestedQuality, effort: 4 })
-          .toBuffer();
-        outMime = 'image/webp';
-      } catch {
-        outBuffer = rawBuffer;
-        outMime = origMime;
-      }
-    }
-
-    const etag = `"${crypto.createHash('sha1').update(outBuffer).digest('hex').slice(0, 16)}"`;
-    entry = { buffer: outBuffer, mime: outMime, etag };
-    setInMemory(cacheKey, entry);
-    setOnDisk(cacheKey, entry);
+    return res.status(404).json({ success: false, message: 'Invalid image data' });
   }
 
   return writeImageResponse(req, res, entry, hasVersion);

@@ -119,6 +119,16 @@ export const cachedFetch = async (url, options = {}, ttl = DEFAULT_TTL) => {
   return res;
 };
 
+export const seedCachedFetch = (url, parsedData) => {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    saveEntry(storage, `${CACHE_PREFIX}${url}`, JSON.stringify(parsedData));
+  } catch {
+    // ignore seed errors
+  }
+};
+
 export const clearCachedFetch = (substring = '') => {
   const storage = getStorage();
   if (!storage) return;

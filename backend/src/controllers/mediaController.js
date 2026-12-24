@@ -7,6 +7,7 @@ import {
   sendDataUrlImage,
   trySendCachedImage,
 } from '../utils/imageResponse.js';
+import { invalidateBootstrapSnapshot } from '../utils/cacheWarmer.js';
 
 export const listMedia = async (req, res) => {
   try {
@@ -94,6 +95,7 @@ export const createMedia = async (req, res) => {
 
     if (error) return res.status(500).json({ success: false, message: error.message });
     if (media?.id) bumpImageVersion('media', media.id);
+    invalidateBootstrapSnapshot();
     return res.status(201).json({ success: true, media, message: 'Media created' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -127,6 +129,7 @@ export const updateMedia = async (req, res) => {
     if (error) return res.status(500).json({ success: false, message: error.message });
     clearImageCacheByPrefix(`media_${id}_`);
     bumpImageVersion('media', id);
+    invalidateBootstrapSnapshot();
     return res.status(200).json({ success: true, media, message: 'Media updated' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -139,6 +142,7 @@ export const deleteMedia = async (req, res) => {
     const { error } = await supabase.from('media').delete().eq('id', id);
     if (error) return res.status(500).json({ success: false, message: error.message });
     clearImageCacheByPrefix(`media_${id}_`);
+    invalidateBootstrapSnapshot();
     return res.status(200).json({ success: true, message: 'Media deleted' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

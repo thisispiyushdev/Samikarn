@@ -4,29 +4,32 @@ import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { supabase } from '../config/supabase.js';
 import {
+  bumpImageVersion,
   clearImageCacheByPrefix,
   getBaseUrl,
+  getImageVersion,
   isDataUrl,
   sendDataUrlImage,
   trySendCachedImage,
-  versionTag,
 } from '../utils/imageResponse.js';
+import { invalidateBootstrapSnapshot } from '../utils/cacheWarmer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const dataFilePath = path.join(__dirname, '../../data/testimonials.json');
 
-// Helper to read/write local file
-const readData = () => {
+const readLocal = () => {
   try {
     if (!fs.existsSync(dataFilePath)) return [];
     const data = fs.readFileSync(dataFilePath, 'utf8');
-    return JSON.parse(data);
-  } catch (err) {
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
     return [];
   }
 };
-const writeData = (data) => {
+
+const writeLocal = (data) => {
   try {
     const dir = path.dirname(dataFilePath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -36,38 +39,62 @@ const writeData = (data) => {
   }
 };
 
-export const listTestimonials = async (req, res) => {
+const dedupeKey = (t) =>
+  `${String(t?.name || '').trim().toLowerCase()}::${String(t?.text || '').trim().slice(0, 40).toLowerCase()}`;
+
+// Merge Supabase rows (authoritative DB reviews) with local seed/fallback rows so NO review is ever lost
+export const loadMergedTestimonials = async () => {
+  const localRows = readLocal();
+  let dbRows = [];
   try {
-    // --- SUPABASE IMPLEMENTATION (COMMENTED OUT FOR NOW) ---
-    /*
     const { data, error } = await supabase
       .from('testimonials')
-      .select('*')
+      .select('id, name, role, text, avatar, is_active, created_at')
       .order('created_at', { ascending: false });
+    if (!error && Array.isArray(data)) {
+      dbRows = data;
+    }
+  } catch {
+    dbRows = [];
+  }
 
-    if (error) throw error;
-    return res.json({ success: true, testimonials: data });
-    */
-    
-    // --- LOCAL FILE FALLBACK ---
-    const testimonials = readData();
+  const seen = new Set();
+  const merged = [];
+  // Keep local custom entries first (e.g. Piyush/Vivek Verma added while Supabase was commented out),
+  // then Supabase rows without duplicates
+  for (const row of [...dbRows, ...localRows]) {
+    const key = dedupeKey(row);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(row);
+  }
+  return merged;
+};
+
+export const formatTestimonialsCompact = (rows, baseUrl) =>
+  (rows || []).map((t) => {
+    if (t.avatar && isDataUrl(t.avatar)) {
+      return {
+        ...t,
+        avatar: `${baseUrl}/api/testimonials/${t.id}/avatar?w=120&v=${getImageVersion('testimonial', t.id, t.created_at)}`,
+      };
+    }
+    return t;
+  });
+
+export const listTestimonials = async (req, res) => {
+  try {
+    const testimonials = await loadMergedTestimonials();
     const isCompact = req.query.compact === '1' || req.query.format === 'urls';
     if (isCompact) {
-      const baseUrl = getBaseUrl(req);
-      const compactTestimonials = testimonials.map((t) => {
-        if (t.avatar && isDataUrl(t.avatar)) {
-          return {
-            ...t,
-            avatar: `${baseUrl}/api/testimonials/${t.id}/avatar?w=120&v=${versionTag(t, t.avatar)}`,
-          };
-        }
-        return t;
+      return res.json({
+        success: true,
+        testimonials: formatTestimonialsCompact(testimonials, getBaseUrl(req)),
       });
-      return res.json({ success: true, testimonials: compactTestimonials });
     }
-    res.json({ success: true, testimonials });
+    return res.json({ success: true, testimonials });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -77,8 +104,25 @@ export const getTestimonialAvatar = async (req, res) => {
     if (trySendCachedImage(req, res, `testimonial_${id}`)) {
       return;
     }
-    const testimonials = readData();
-    const item = testimonials.find((t) => String(t.id) === String(id));
+
+    // Check Supabase first (only 1 row!)
+    let item = null;
+    try {
+      const { data } = await supabase
+        .from('testimonials')
+        .select('id, avatar')
+        .eq('id', id)
+        .maybeSingle();
+      if (data?.avatar) item = data;
+    } catch {
+      // ignore and fall back to local
+    }
+
+    if (!item) {
+      const local = readLocal().find((t) => String(t.id) === String(id));
+      if (local?.avatar) item = local;
+    }
+
     if (!item || !item.avatar) {
       return res.status(404).json({ success: false, message: 'Avatar not found' });
     }
@@ -91,40 +135,41 @@ export const getTestimonialAvatar = async (req, res) => {
 export const createTestimonial = async (req, res) => {
   try {
     const { name, role, text, avatar, is_active } = req.body;
-    
+
     if (!name || !text) {
       return res.status(400).json({ success: false, message: 'Name and text are required' });
     }
 
-    // --- SUPABASE IMPLEMENTATION (COMMENTED OUT FOR NOW) ---
-    /*
+    const activeFlag = is_active !== undefined ? is_active : true;
     const { data, error } = await supabase
       .from('testimonials')
-      .insert([{ name, role, text, avatar, is_active: is_active !== undefined ? is_active : true }])
+      .insert([{ name, role: role || '', text, avatar: avatar || '', is_active: activeFlag }])
       .select()
       .single();
 
-    if (error) throw error;
-    return res.status(201).json({ success: true, testimonial: data, message: 'Testimonial created successfully' });
-    */
+    if (!error && data) {
+      bumpImageVersion('testimonial', data.id);
+      invalidateBootstrapSnapshot();
+      return res.status(201).json({ success: true, testimonial: data, message: 'Testimonial created successfully' });
+    }
 
-    // --- LOCAL FILE FALLBACK ---
-    const testimonials = readData();
+    const testimonials = readLocal();
     const newTestimonial = {
       id: crypto.randomUUID(),
       name,
       role: role || '',
       text,
       avatar: avatar || '',
-      is_active: is_active !== undefined ? is_active : true,
-      created_at: new Date().toISOString()
+      is_active: activeFlag,
+      created_at: new Date().toISOString(),
     };
-    testimonials.unshift(newTestimonial); // Add to front
-    writeData(testimonials);
-    
-    res.status(201).json({ success: true, testimonial: newTestimonial, message: 'Testimonial created successfully' });
+    testimonials.unshift(newTestimonial);
+    writeLocal(testimonials);
+    bumpImageVersion('testimonial', newTestimonial.id);
+
+    return res.status(201).json({ success: true, testimonial: newTestimonial, message: 'Testimonial created successfully' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -133,57 +178,47 @@ export const updateTestimonial = async (req, res) => {
     const { id } = req.params;
     const { name, role, text, avatar, is_active } = req.body;
 
-    // --- SUPABASE IMPLEMENTATION (COMMENTED OUT FOR NOW) ---
-    /*
     const { data, error } = await supabase
       .from('testimonials')
       .update({ name, role, text, avatar, is_active })
       .eq('id', id)
       .select()
-      .single();
+      .maybeSingle();
 
-    if (error) throw error;
-    return res.json({ success: true, testimonial: data, message: 'Testimonial updated successfully' });
-    */
-
-    // --- LOCAL FILE FALLBACK ---
-    const testimonials = readData();
-    const index = testimonials.findIndex(t => t.id === id);
-    if (index === -1) return res.status(404).json({ success: false, message: 'Not found' });
-    
-    testimonials[index] = { ...testimonials[index], name, role, text, avatar, is_active };
-    writeData(testimonials);
     clearImageCacheByPrefix(`testimonial_${id}_`);
+    bumpImageVersion('testimonial', id);
+    invalidateBootstrapSnapshot();
 
-    res.json({ success: true, testimonial: testimonials[index], message: 'Testimonial updated successfully' });
+    if (!error && data) {
+      return res.json({ success: true, testimonial: data, message: 'Testimonial updated successfully' });
+    }
+
+    const testimonials = readLocal();
+    const index = testimonials.findIndex((t) => String(t.id) === String(id));
+    if (index === -1) return res.status(404).json({ success: false, message: 'Not found' });
+
+    testimonials[index] = { ...testimonials[index], name, role, text, avatar, is_active };
+    writeLocal(testimonials);
+
+    return res.json({ success: true, testimonial: testimonials[index], message: 'Testimonial updated successfully' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
 export const deleteTestimonial = async (req, res) => {
   try {
     const { id } = req.params;
-
-    // --- SUPABASE IMPLEMENTATION (COMMENTED OUT FOR NOW) ---
-    /*
-    const { error } = await supabase
-      .from('testimonials')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    return res.json({ success: true, message: 'Testimonial deleted successfully' });
-    */
-
-    // --- LOCAL FILE FALLBACK ---
-    const testimonials = readData();
-    const newTestimonials = testimonials.filter(t => t.id !== id);
-    writeData(newTestimonials);
+    await supabase.from('testimonials').delete().eq('id', id);
+    const testimonials = readLocal();
+    const filtered = testimonials.filter((t) => String(t.id) !== String(id));
+    if (filtered.length !== testimonials.length) {
+      writeLocal(filtered);
+    }
     clearImageCacheByPrefix(`testimonial_${id}_`);
-
-    res.json({ success: true, message: 'Testimonial deleted successfully' });
+    invalidateBootstrapSnapshot();
+    return res.json({ success: true, message: 'Testimonial deleted successfully' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
