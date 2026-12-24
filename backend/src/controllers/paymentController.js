@@ -202,3 +202,21 @@ export const recordPaymentFailure = async (req, res) => {
     res.status(500).json({ success: false, message: 'Internal Server Error' });
   }
 };
+
+// @desc    Delete a donation record
+// @route   DELETE /api/payment/donations/:id
+// @access  Private (Admin)
+export const deleteDonation = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { error } = await supabase.from('donations').delete().eq('id', id);
+    if (error) {
+      console.error('Error deleting donation:', error);
+      return res.status(500).json({ success: false, message: 'Failed to delete donation record' });
+    }
+    return res.status(200).json({ success: true, message: 'Donation record deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting donation:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error' });
+  }
+};

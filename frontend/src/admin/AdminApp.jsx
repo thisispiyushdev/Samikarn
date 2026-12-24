@@ -481,6 +481,32 @@ const Donations = ({ showToast }) => {
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDeleteDonation = async () => {
+    if (!confirmDelete.id) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`${apiBase}/api/payment/donations/${confirmDelete.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDonations(prev => prev.filter(d => d.id !== confirmDelete.id));
+        showToast('Donation record deleted', 'success');
+        setConfirmDelete({ open: false, id: null });
+      } else {
+        showToast(data.message || 'Failed to delete donation record', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to delete donation record', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const fetchDonations = async () => {
     try {
@@ -513,6 +539,14 @@ const Donations = ({ showToast }) => {
 
   return (
     <div className="space-y-8">
+      <ConfirmModal
+        isOpen={confirmDelete.open}
+        title="Delete Donation Record?"
+        message="This will permanently remove this donation record from the database."
+        onConfirm={handleDeleteDonation}
+        onCancel={() => setConfirmDelete({ open: false, id: null })}
+        loading={deleting}
+      />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <button onClick={() => { setLoading(true); fetchDonations(); }} className="flex-none p-3 rounded-full bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-gray-600 transition-all active:scale-95" title="Refresh"><RefreshCcw size={18} /></button>
           <div className="relative group flex-1 w-full md:max-w-md">
@@ -539,7 +573,8 @@ const Donations = ({ showToast }) => {
                   <th className="px-6 py-4 font-bold">PAN Number</th>
                   <th className="px-6 py-4 font-bold">Amount</th>
                   <th className="px-6 py-4 font-bold">Status</th>
-                  <th className="px-6 py-4 font-bold rounded-tr-xl">Date</th>
+                  <th className="px-6 py-4 font-bold">Date</th>
+                  <th className="px-6 py-4 font-bold rounded-tr-xl text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -564,6 +599,16 @@ const Donations = ({ showToast }) => {
                     <td className="px-6 py-4 text-xs font-medium text-gray-400">
                       {new Date(d.created_at).toLocaleDateString()}
                     </td>
+                    <td className="px-6 py-4 text-right">
+                      <button
+                        type="button"
+                        aria-label={`Delete donation from ${d.name}`}
+                        onClick={() => setConfirmDelete({ open: true, id: d.id })}
+                        className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -579,6 +624,32 @@ const Messages = ({ showToast }) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDeleteMessage = async () => {
+    if (!confirmDelete.id) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`${apiBase}/api/contact/${confirmDelete.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token')}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMessages(prev => prev.filter(m => m.id !== confirmDelete.id));
+        showToast('Message deleted', 'success');
+        setConfirmDelete({ open: false, id: null });
+      } else {
+        showToast(data.message || 'Failed to delete message', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to delete message', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const fetchMessages = async () => {
     try {
@@ -610,6 +681,14 @@ const Messages = ({ showToast }) => {
 
   return (
     <div className="space-y-8">
+      <ConfirmModal
+        isOpen={confirmDelete.open}
+        title="Delete Contact Message?"
+        message="This will permanently remove this message from the database."
+        onConfirm={handleDeleteMessage}
+        onCancel={() => setConfirmDelete({ open: false, id: null })}
+        loading={deleting}
+      />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <button onClick={() => { setLoading(true); fetchMessages(); }} className="flex-none p-3 rounded-full bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-gray-600 transition-all active:scale-95" title="Refresh"><RefreshCcw size={18} /></button>
           <div className="relative group flex-1 w-full md:max-w-md">
@@ -634,7 +713,8 @@ const Messages = ({ showToast }) => {
                   <th className="px-6 py-4 font-bold rounded-tl-xl">Sender</th>
                   <th className="px-6 py-4 font-bold">Subject</th>
                   <th className="px-6 py-4 font-bold">Message</th>
-                  <th className="px-6 py-4 font-bold rounded-tr-xl">Date</th>
+                  <th className="px-6 py-4 font-bold">Date</th>
+                  <th className="px-6 py-4 font-bold rounded-tr-xl text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -648,6 +728,16 @@ const Messages = ({ showToast }) => {
                     <td className="px-6 py-4 whitespace-pre-wrap min-w-[300px] text-gray-600">{m.message}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-xs font-medium text-gray-400">
                       {new Date(m.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        type="button"
+                        aria-label={`Delete message from ${m.name}`}
+                        onClick={() => setConfirmDelete({ open: true, id: m.id })}
+                        className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </td>
                   </tr>
                 ))}

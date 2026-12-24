@@ -1,7 +1,7 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { createOrder, verifyPayment, getRazorpayKey, getDonations, recordPaymentFailure } from '../controllers/paymentController.js';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { createOrder, verifyPayment, getRazorpayKey, getDonations, deleteDonation, recordPaymentFailure } from '../controllers/paymentController.js';
+import { requireAuth, verifyAdmin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -19,5 +19,6 @@ router.post('/verify', paymentLimiter, verifyPayment);
 router.post('/failure', paymentLimiter, recordPaymentFailure);
 router.get('/key', getRazorpayKey);
 router.get('/donations', requireAuth, getDonations);
+router.delete('/donations/:id', requireAuth, verifyAdmin, deleteDonation);
 
 export default router;

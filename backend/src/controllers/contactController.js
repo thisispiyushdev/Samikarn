@@ -145,3 +145,21 @@ export const testSubmitFromBrowser = async (req, res) => {
   // Call the actual submit function
   return submitContactForm(req, res);
 };
+
+// @desc    Delete a contact message
+// @route   DELETE /api/contact/:id
+// @access  Private (Admin)
+export const deleteContact = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { error } = await supabase.from('contacts').delete().eq('id', id);
+    if (error) {
+      console.error('Error deleting contact:', error);
+      return res.status(500).json({ success: false, message: 'Failed to delete message' });
+    }
+    return res.status(200).json({ success: true, message: 'Message deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting contact:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error' });
+  }
+};
