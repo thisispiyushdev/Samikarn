@@ -46,6 +46,7 @@ import {
   Mailbox
 } from 'lucide-react';
 import { convertDriveLinkToDirect } from '../utils/googleDriveParser';
+import EventManager from './EventManager';
 import logo from '../assets/media/logo.webp';
 
 const apiBase = import.meta.env.VITE_API_BASE_URL || '';
@@ -906,6 +907,7 @@ const AdminLayout = ({ onLogout, showToast, user }) => {
     { path: '/admin/projects', name: 'Projects', icon: FolderHeart },
     { path: '/admin/reports', name: 'Reporting', icon: FileText },
     { path: '/admin/announcements', name: 'Announcements', icon: Megaphone },
+    { path: '/admin/event', name: 'Featured Event', icon: Calendar },
     { path: '/admin/gallery', name: 'Gallery', icon: ImageIcon },
     { path: '/admin/site-content', name: 'Site Content', icon: LayoutTemplate },
     { path: '/admin/subscribers', name: 'Audience', icon: UserCheck },
@@ -1040,6 +1042,7 @@ const AdminLayout = ({ onLogout, showToast, user }) => {
               <Route path="/projects" element={<Projects showToast={showToast} />} />
               <Route path="/reports" element={<Reports showToast={showToast} />} />
               <Route path="/announcements" element={<Announcements showToast={showToast} />} />
+              <Route path="/event" element={<EventManager showToast={showToast} />} />
               <Route path="/gallery" element={<GalleryAdmin showToast={showToast} />} />
               <Route path="/site-content" element={<SiteContentManager showToast={showToast} />} />
               <Route path="/subscribers" element={<Subscribers showToast={showToast} />} />

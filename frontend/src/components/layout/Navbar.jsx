@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Menu, X, Heart, Share2 } from 'lucide-react';
 import { toggleMobileMenu, closeMobileMenu } from '../../store/slices/uiSlice';
 import ShareCardModal from '../common/ShareCardModal';
+import { DEFAULT_EVENT_DATA } from '../../data/defaultEvent';
 
 import logo from '../../assets/media/logo.webp';
 
@@ -14,16 +15,103 @@ const Navbar = () => {
   const { isMobileMenuOpen } = useSelector((state) => state.ui);
   const location = useLocation();
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [eventNav, setEventNav] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('samikaran_navbar_event') || 'null');
+      if (saved && typeof saved.show === 'boolean') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return {
+      show: DEFAULT_EVENT_DATA.showInNavbar && DEFAULT_EVENT_DATA.isActive,
+      label: DEFAULT_EVENT_DATA.navLabel || DEFAULT_EVENT_DATA.title,
+      slug: DEFAULT_EVENT_DATA.slug || 'udaan',
+    };
+  });
 
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '';
+    const applySnapshotFromStorage = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('samikaran_navbar_event') || 'null');
+        if (saved && typeof saved.show === 'boolean') {
+          setEventNav(saved);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    const loadEventNav = (forceFresh = false) => {
+      const url = forceFresh ? `${apiBase}/api/event?t=${Date.now()}` : `${apiBase}/api/event`;
+      fetch(url, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (!d?.success) return;
+          let next;
+          if (Object.prototype.hasOwnProperty.call(d, 'navbarEvent')) {
+            next = d.navbarEvent
+              ? {
+                  show: true,
+                  label: d.navbarEvent.navLabel || d.navbarEvent.title || 'Event',
+                  slug: d.navbarEvent.slug || 'udaan',
+                }
+              : { show: false, label: '', slug: '' };
+          } else if (d.event) {
+            next = {
+              show: d.event.isActive !== false && d.event.showInNavbar !== false,
+              label: d.event.navLabel || d.event.title || 'Event',
+              slug: d.event.slug || 'udaan',
+            };
+          }
+          if (next) {
+            setEventNav(next);
+            try {
+              localStorage.setItem('samikaran_navbar_event', JSON.stringify(next));
+            } catch {
+              // ignore storage errors
+            }
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadEventNav(false);
+
+    const onUpdated = () => {
+      applySnapshotFromStorage();
+      loadEventNav(true);
+    };
+    const onStorage = (e) => {
+      if (e.key === 'samikaran_navbar_event') {
+        applySnapshotFromStorage();
+      } else if (e.key === 'samikaran_event_version') {
+        loadEventNav(true);
+      }
+    };
+
+    window.addEventListener('samikaran:event-updated', onUpdated);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('samikaran:event-updated', onUpdated);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  const eventNavPath = `/events/${eventNav.slug || 'udaan'}`;
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'About', path: '/about' },
     { name: 'Impact', path: '/impact' },
+    ...(eventNav.show ? [{ name: eventNav.label, path: eventNavPath, highlight: true }] : []),
     { name: 'Media', path: '/media' },
     { name: 'Contact', path: '/contact' },
   ];
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) =>
+    path === eventNavPath
+      ? location.pathname.startsWith('/event') || location.pathname === '/udaan'
+      : location.pathname === path;
 
   return (
     <motion.nav 
@@ -46,9 +134,12 @@ const Navbar = () => {
                     to={link.path}
                     className="relative group"
                 >
-                    <span className={`text-sm font-medium transition-colors hover:text-primary ${
-                        isActive(link.path) ? 'text-primary font-bold' : 'text-gray-600'
+                    <span className={`text-sm font-medium transition-colors hover:text-primary inline-flex items-center gap-1.5 ${
+                        isActive(link.path) ? 'text-primary font-bold' : 'text-gray-700'
                     }`}>
+                        {link.highlight && (
+                          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-accent" />
+                        )}
                         {link.name}
                     </span>
                     <span className={`absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-300 group-hover:w-full ${isActive(link.path) ? 'w-full' : ''}`}></span>

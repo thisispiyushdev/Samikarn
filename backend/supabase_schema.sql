@@ -166,3 +166,47 @@ CREATE TABLE IF NOT EXISTS public.causes (
 );
 
 ALTER TABLE public.causes DISABLE ROW LEVEL SECURITY;
+
+-- Dynamic Featured Event Page (legacy single-event fallback)
+CREATE TABLE IF NOT EXISTS public.featured_event (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  slug_key TEXT UNIQUE NOT NULL DEFAULT 'active',
+  content JSONB NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.featured_event DISABLE ROW LEVEL SECURITY;
+
+-- Multi-Event CMS (supports Udaan + unlimited future events across Navbar, Impact & Media)
+CREATE TABLE IF NOT EXISTS public.events (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  is_active BOOLEAN DEFAULT TRUE,
+  is_featured BOOLEAN DEFAULT FALSE,
+  show_in_navbar BOOLEAN DEFAULT FALSE,
+  show_in_impact BOOLEAN DEFAULT TRUE,
+  show_in_media BOOLEAN DEFAULT TRUE,
+  content JSONB NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.events DISABLE ROW LEVEL SECURITY;
+
+-- Student / Participant Registrations for the Featured Event
+CREATE TABLE IF NOT EXISTS public.event_registrations (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  event_slug TEXT DEFAULT 'udaan',
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  institution TEXT,
+  category TEXT,
+  city TEXT,
+  interests TEXT,
+  message TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.event_registrations DISABLE ROW LEVEL SECURITY;

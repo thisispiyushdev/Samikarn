@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, ExternalLink, Newspaper, Award, PlayCircle, Search, Filter, X } from 'lucide-react';
 import { cachedFetch } from '../utils/cachedFetch';
 import SEO from '../components/SEO';
+import EventsStrip from '../components/sections/EventsStrip';
 
 const Media = () => {
   const [mediaItems, setMediaItems] = useState([]);
@@ -140,6 +141,14 @@ const Media = () => {
       </section>
 
       {/* Announcements Grid */}
+      {(filter === 'All' || filter === 'Event') && (
+        <EventsStrip
+          placement="media"
+          heading="Events & Initiatives"
+          subheading="Click any event card below to visit its dedicated page, schedule, photos, and registration."
+        />
+      )}
+
       {filteredAnnouncements.length > 0 && (
         <section className="py-16 bg-gray-50 border-b border-gray-100">
           <div className="container mx-auto px-4">
@@ -240,7 +249,7 @@ const Media = () => {
             </AnimatePresence>
           </div>
 
-          {filteredMedia.length === 0 && filteredAnnouncements.length === 0 && (
+          {filteredMedia.length === 0 && filteredAnnouncements.length === 0 && filter !== 'All' && filter !== 'Event' && (
             <div className="py-40 text-center">
               <div className="w-24 h-24 rounded-full bg-gray-50 flex items-center justify-center text-gray-200 mx-auto mb-8">
                 <Newspaper size={48} />

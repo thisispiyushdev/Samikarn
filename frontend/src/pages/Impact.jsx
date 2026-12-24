@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import SEO from "../components/SEO";
+import EventsStrip from "../components/sections/EventsStrip";
 
 import { cachedFetch } from "../utils/cachedFetch";
 
@@ -402,6 +403,13 @@ const Impact = () => {
           </div>
         </section>
       )}
+
+      {/* Featured Events (dynamically synced from Admin Events CMS — redirects to /events/:slug) */}
+      <EventsStrip
+        placement="impact"
+        heading="Featured Events & Workshops"
+        subheading="Explore Udaan and other ongoing or upcoming learning initiatives from Samikaran India."
+      />
     </div>
   );
 };

@@ -14,6 +14,8 @@ const Impact = React.lazy(() => import('./pages/Impact'));
 const Media = React.lazy(() => import('./pages/Media'));
 const Contact = React.lazy(() => import('./pages/Contact'));
 const Donate = React.lazy(() => import('./pages/Donate'));
+const EventPage = React.lazy(() => import('./pages/EventPage'));
+const EventsDirectory = React.lazy(() => import('./pages/EventsDirectory'));
 const AdminApp = React.lazy(() => import('./admin/AdminApp'));
 
 const ScrollToTop = () => {
@@ -44,6 +46,10 @@ const App = () => {
 
           <Route path="/impact" element={<Impact />} />
           <Route path="/media" element={<Media />} />
+          <Route path="/events" element={<EventsDirectory />} />
+          <Route path="/events/:slug" element={<EventPage />} />
+          <Route path="/event" element={<EventPage />} />
+          <Route path="/udaan" element={<EventPage forcedSlug="udaan" />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/donate" element={<Donate />} />
           <Route path="/donate/:programId" element={<Donate />} />
