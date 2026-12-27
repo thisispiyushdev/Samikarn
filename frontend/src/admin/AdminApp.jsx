@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { compressAndConvertToBase64 } from '../utils/imageCompression';
+import { clearCachedFetch } from '../utils/cachedFetch';
 import { 
   LayoutDashboard, 
   FolderHeart, 
@@ -2386,24 +2387,46 @@ const MediaPostsManager = ({ showToast }) => {
 
   const load = async () => {
     try {
-      const res = await fetch(`${apiBase}/api/media`);
+      const res = await fetch(`${apiBase}/api/media?compact=1&w=640&t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (data.success) setItems(data.media);
+      if (data.success) setItems(data.media || []);
     } catch (err) {
       showToast('Failed to load media archive', 'error');
+    } finally {
+      setLoading(false);
     }
   };
   useEffect(()=>{ load(); },[]);
 
+  const broadcastMediaUpdate = () => {
+    clearCachedFetch('/api/media');
+    clearCachedFetch('/api/bootstrap');
+    try {
+      localStorage.setItem('samikaran_media_version', String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new Event('samikaran:media-updated'));
+  };
+
   const filteredItems = items.filter(m => 
-    m.type !== 'image' && m.title.toLowerCase().includes(search.toLowerCase())
+    (m.type || '').toLowerCase() !== 'image' && (m.title || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (typeof form.mainImage === 'string' && form.mainImage.startsWith('blob:')) {
+      showToast('Image is still compressing — please wait a second and try again.', 'error');
+      return;
+    }
     setLoading(true);
     try {
+      const isProxyUrl = editingId && typeof form.mainImage === 'string' && form.mainImage.includes(`/api/media/${editingId}/image`);
       const payload = { ...form, gallery: [] };
+      if (isProxyUrl) {
+        delete payload.mainImage;
+        delete payload.url;
+      }
       const url = editingId ? `${apiBase}/api/media/${editingId}` : `${apiBase}/api/media`;
       const method = editingId ? 'PUT' : 'POST';
 
@@ -2414,10 +2437,11 @@ const MediaPostsManager = ({ showToast }) => {
       });
       const data = await res.json();
       if (data.success) { 
+        broadcastMediaUpdate();
         showToast(editingId ? 'Media Post updated' : 'Media Post added successfully');
         setForm({ title:'', type:'News', description:'', mainImage:'', date: new Date().toISOString().split('T')[0], link:'' }); 
         setEditingId(null);
-        load(); 
+        await load(); 
         setIsFormOpen(false);
       } else {
         showToast(data.message || 'Operation failed', 'error');
@@ -2436,7 +2460,7 @@ const MediaPostsManager = ({ showToast }) => {
       type: m.type || 'News',
       description: m.description || '',
       mainImage: m.mainImage || m.url || '',
-      date: m.date ? m.date.split('T')[0] : new Date().toISOString().split('T')[0],
+      date: (m.date || m.created_at) ? String(m.date || m.created_at).split('T')[0] : new Date().toISOString().split('T')[0],
       link: m.link || ''
     });
     setIsFormOpen(true);
@@ -2457,9 +2481,10 @@ const MediaPostsManager = ({ showToast }) => {
       });
       const data = await res.json();
       if (data.success) {
+        broadcastMediaUpdate();
         showToast('Media post removed');
         setConfirmDelete({ open: false, id: null });
-        load();
+        await load();
       }
     } catch (err) {
       showToast('Failed to remove entry', 'error');
@@ -2611,24 +2636,46 @@ const CarouselManager = ({ showToast }) => {
 
   const load = async () => {
     try {
-      const res = await fetch(`${apiBase}/api/media`);
+      const res = await fetch(`${apiBase}/api/media?compact=1&w=800&t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (data.success) setItems(data.media);
+      if (data.success) setItems(data.media || []);
     } catch (err) {
       showToast('Failed to load media archive', 'error');
+    } finally {
+      setLoading(false);
     }
   };
   useEffect(()=>{ load(); },[]);
 
+  const broadcastMediaUpdate = () => {
+    clearCachedFetch('/api/media');
+    clearCachedFetch('/api/bootstrap');
+    try {
+      localStorage.setItem('samikaran_media_version', String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new Event('samikaran:media-updated'));
+  };
+
   const filteredItems = items.filter(m => 
-    m.title.toLowerCase().includes(search.toLowerCase())
+    (m.title || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (typeof form.mainImage === 'string' && form.mainImage.startsWith('blob:')) {
+      showToast('Image is still compressing — please wait a second and try again.', 'error');
+      return;
+    }
     setLoading(true);
     try {
+      const isProxyUrl = editingId && typeof form.mainImage === 'string' && form.mainImage.includes(`/api/media/${editingId}/image`);
       const payload = { ...form, gallery: [] };
+      if (isProxyUrl) {
+        delete payload.mainImage;
+        delete payload.url;
+      }
       const url = editingId ? `${apiBase}/api/media/${editingId}` : `${apiBase}/api/media`;
       const method = editingId ? 'PUT' : 'POST';
 
@@ -2639,10 +2686,11 @@ const CarouselManager = ({ showToast }) => {
       });
       const data = await res.json();
       if (data.success) { 
+        broadcastMediaUpdate();
         showToast(editingId ? 'Carousel Image updated' : 'Carousel Image added successfully');
         setForm({ title:'', type:'image', description:'', mainImage:'', gallery:[], link:'' }); 
         setEditingId(null);
-        load(); 
+        await load(); 
         setIsFormOpen(false);
       } else {
         showToast(data.message || 'Operation failed', 'error');
@@ -2658,7 +2706,7 @@ const CarouselManager = ({ showToast }) => {
     setEditingId(m._id || m.id);
     setForm({
       title: m.title,
-      type: 'image',
+      type: m.type || 'image',
       description: m.description || '',
       mainImage: m.mainImage || m.url, // Fallback to url if mainImage missing
       gallery: [],
@@ -2682,9 +2730,10 @@ const CarouselManager = ({ showToast }) => {
       });
       const data = await res.json();
       if (data.success) {
+        broadcastMediaUpdate();
         showToast('Image removed');
         setConfirmDelete({ open: false, id: null });
-        load();
+        await load();
       }
     } catch (err) {
       showToast('Failed to remove entry', 'error');

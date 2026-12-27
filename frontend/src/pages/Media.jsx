@@ -13,23 +13,43 @@ const Media = () => {
   const [selectedItem, setSelectedItem] = useState(null);
 
   useEffect(() => {
-    Promise.all([
-      cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/media`).then(r => r.json()),
-      cachedFetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/announcements`).then(r => r.json())
-    ]).then(([mediaRes, annRes]) => {
-      if (mediaRes.success && mediaRes.media) {
-        setMediaItems(mediaRes.media.filter(m => m.type !== 'image').sort((a, b) => new Date(b.date) - new Date(a.date)));
-      }
-      if (annRes.success && annRes.announcements) {
-        const ann = annRes.announcements.map(a => ({
-          ...a,
-          type: a.type || 'Announcement',
-          mainImage: a.image || a.media || a.mainImage || 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop',
-          date: a.date || a.createdAt
-        }));
-        setAnnouncements(ann.sort((a, b) => new Date(b.date) - new Date(a.date)));
-      }
-    }).catch(err => console.error("Failed to fetch media/announcements:", err));
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '';
+    const loadMedia = (forceFresh = false) => {
+      const mediaUrl = `${apiBase}/api/media?compact=1&w=960${forceFresh ? `&t=${Date.now()}` : ''}`;
+      Promise.all([
+        fetch(mediaUrl, { cache: 'no-store' }).then(r => r.json()),
+        cachedFetch(`${apiBase}/api/announcements`).then(r => r.json())
+      ]).then(([mediaRes, annRes]) => {
+        if (mediaRes.success && Array.isArray(mediaRes.media)) {
+          const sorted = mediaRes.media
+            .filter(m => (m.type || '').toLowerCase() !== 'image')
+            .map(m => ({ ...m, date: m.date || m.created_at }))
+            .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+          setMediaItems(sorted);
+        }
+        if (annRes.success && annRes.announcements) {
+          const ann = annRes.announcements.map(a => ({
+            ...a,
+            type: a.type || 'Announcement',
+            mainImage: a.image || a.media || a.mainImage || 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop',
+            date: a.date || a.created_at || a.createdAt
+          }));
+          setAnnouncements(ann.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)));
+        }
+      }).catch(err => console.error("Failed to fetch media/announcements:", err));
+    };
+
+    loadMedia(false);
+    const onUpdated = () => loadMedia(true);
+    const onStorage = (e) => {
+      if (e.key === 'samikaran_media_version') loadMedia(true);
+    };
+    window.addEventListener('samikaran:media-updated', onUpdated);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('samikaran:media-updated', onUpdated);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   const uniqueCategories = ['All', 'News', 'Event', 'Award', 'Press Release'];
@@ -240,7 +260,10 @@ const Media = () => {
                     <div className="shrink-0 ml-4 flex flex-col items-end gap-1">
                           <span className="text-[10px] font-black text-primary uppercase tracking-widest">{item.type}</span>
                           <div className="border border-gray-200 px-4 py-1 rounded-full text-sm font-bold text-gray-900">
-                            {(new Date(item.date).getFullYear() || new Date().getFullYear())}
+                            {(() => {
+                              const d = new Date(item.date || item.created_at);
+                              return isNaN(d.getFullYear()) ? new Date().getFullYear() : d.getFullYear();
+                            })()}
                           </div>
                         </div>
                   </div>

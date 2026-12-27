@@ -9,7 +9,15 @@ import {
 } from '../utils/imageResponse.js';
 import { invalidateBootstrapSnapshot } from '../utils/cacheWarmer.js';
 
+const isSelfImageProxyUrl = (val, id) =>
+  typeof val === 'string' && val.includes(`/api/media/${id}/image`);
+
+const isBlobUrl = (val) => typeof val === 'string' && val.startsWith('blob:');
+
 export const listMedia = async (req, res) => {
+  // Always serve fresh DB rows so localhost, Render, and browsers never show stale media lists.
+  // Actual image bytes at /api/media/:id/image remain 1-year immutable cached.
+  res.set('Cache-Control', 'no-store');
   try {
     const isCompact = req.query.compact === '1' || req.query.format === 'urls';
 
@@ -30,6 +38,7 @@ export const listMedia = async (req, res) => {
         const imageUrl = `${baseUrl}/api/media/${item.id}/image?w=${width}&v=${getImageVersion('media', item.id, item.created_at)}`;
         return {
           ...item,
+          date: item.created_at,
           mainImage: imageUrl,
           url: imageUrl,
           gallery: [],
@@ -47,7 +56,10 @@ export const listMedia = async (req, res) => {
       return res.status(500).json({ success: false, message: error.message });
     }
 
-    return res.status(200).json({ success: true, media: media || [] });
+    return res.status(200).json({
+      success: true,
+      media: (media || []).map((item) => ({ ...item, date: item.created_at })),
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -76,15 +88,22 @@ export const getMediaImage = async (req, res) => {
 export const createMedia = async (req, res) => {
   try {
     const { title, type, category, description, mainImage, url, gallery, link } = req.body;
-    const img = mainImage || url || '';
+    const rawImg = mainImage || url || '';
+    if (isBlobUrl(rawImg)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Image is still processing. Please wait a second and try again.',
+      });
+    }
+    const img = rawImg.trim();
     const payload = {
       title: title || '',
       type: type || 'image',
       category: category || 'general',
       description: description || '',
       mainImage: img,
-      url: url || img,
-      gallery: Array.isArray(gallery) ? gallery : [],
+      url: (!isBlobUrl(url) && url) ? url : img,
+      gallery: Array.isArray(gallery) ? gallery.filter((g) => !isBlobUrl(g)) : [],
       link: link || '',
     };
     const { data: media, error } = await supabase
@@ -96,7 +115,11 @@ export const createMedia = async (req, res) => {
     if (error) return res.status(500).json({ success: false, message: error.message });
     if (media?.id) bumpImageVersion('media', media.id);
     invalidateBootstrapSnapshot();
-    return res.status(201).json({ success: true, media, message: 'Media created' });
+    return res.status(201).json({
+      success: true,
+      media: { ...media, date: media?.created_at },
+      message: 'Media created',
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -112,11 +135,24 @@ export const updateMedia = async (req, res) => {
     if (category !== undefined) updates.category = category;
     if (description !== undefined) updates.description = description;
     if (link !== undefined) updates.link = link;
-    if (gallery !== undefined) updates.gallery = gallery;
-    if (mainImage !== undefined || url !== undefined) {
-      const img = mainImage || url || '';
-      updates.mainImage = img;
-      updates.url = url || img;
+    if (gallery !== undefined) {
+      updates.gallery = Array.isArray(gallery) ? gallery.filter((g) => !isBlobUrl(g)) : [];
+    }
+
+    const candidateImg = mainImage !== undefined ? mainImage : url;
+    if (candidateImg !== undefined) {
+      if (isBlobUrl(candidateImg)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Image is still processing. Please wait a second and try again.',
+        });
+      }
+      // Never overwrite the stored base64 image with the compact proxy URL itself
+      if (!isSelfImageProxyUrl(candidateImg, id)) {
+        const cleanImg = candidateImg || '';
+        updates.mainImage = cleanImg;
+        updates.url = url && !isSelfImageProxyUrl(url, id) && !isBlobUrl(url) ? url : cleanImg;
+      }
     }
 
     const { data: media, error } = await supabase
@@ -127,10 +163,16 @@ export const updateMedia = async (req, res) => {
       .single();
 
     if (error) return res.status(500).json({ success: false, message: error.message });
-    clearImageCacheByPrefix(`media_${id}_`);
-    bumpImageVersion('media', id);
+    if (updates.mainImage !== undefined || updates.url !== undefined) {
+      clearImageCacheByPrefix(`media_${id}_`);
+      bumpImageVersion('media', id);
+    }
     invalidateBootstrapSnapshot();
-    return res.status(200).json({ success: true, media, message: 'Media updated' });
+    return res.status(200).json({
+      success: true,
+      media: { ...media, date: media?.created_at },
+      message: 'Media updated',
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
