@@ -74,10 +74,6 @@ const Home = () => {
       setLiveProjects(data.projects);
       seedCachedFetch(`${apiBase}/api/projects?compact=1&w=800`, { success: true, projects: data.projects });
     }
-    if (Array.isArray(data.testimonials)) {
-      setTestimonialsData(data.testimonials);
-      seedCachedFetch(`${apiBase}/api/testimonials?compact=1`, { success: true, testimonials: data.testimonials });
-    }
     if (Array.isArray(data.causes)) {
       seedCachedFetch(`${apiBase}/api/causes`, { success: true, causes: data.causes });
     }
@@ -138,7 +134,7 @@ const Home = () => {
     }
     cachedFetch(`${apiBase}/api/bootstrap?mw=${mw}&gw=800`, {
       onRevalidate: applyBootstrap,
-    }, 30000)
+    }, 0)
       .then((r) => {
         if (!r.ok) throw new Error("bootstrap failed");
         return r.json();
@@ -375,8 +371,8 @@ const Home = () => {
         )}
       </AnimatePresence>
 
-      {/* Testimonials */}
-      <Testimonials initialTestimonials={testimonialsData} />
+      {/* Testimonials — always loads live from Supabase DB */}
+      <Testimonials />
 
       {/* CTA */}
       <section className="py-12 md:py-24 bg-secondary relative overflow-hidden">
