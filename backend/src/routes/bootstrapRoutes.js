@@ -6,7 +6,8 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   try {
     const data = await getBootstrapPayload(req);
-    res.set('Cache-Control', 'public, max-age=180, stale-while-revalidate=600');
+    // RAM snapshot stays ultra-fast and is invalidated on every admin write; avoid long browser HTTP caching.
+    res.set('Cache-Control', 'no-cache, must-revalidate');
     return res.status(200).json({ success: true, ...data });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

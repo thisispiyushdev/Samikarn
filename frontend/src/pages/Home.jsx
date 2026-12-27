@@ -120,13 +120,25 @@ const Home = () => {
       .catch(() => {});
   };
 
-  const fetchBootstrap = () => {
+  const fetchBootstrap = (forceFresh = false) => {
     setGalleryLoading(true);
     setGalleryError("");
     const mw = typeof window !== "undefined" && window.innerWidth <= 768 ? 800 : 1440;
+    if (forceFresh) {
+      fetch(`${apiBase}/api/bootstrap?mw=${mw}&gw=800&t=${Date.now()}`, { cache: "no-store" })
+        .then((r) => {
+          if (!r.ok) throw new Error("bootstrap failed");
+          return r.json();
+        })
+        .then((data) => {
+          if (!applyBootstrap(data)) fetchFallbackIndividual();
+        })
+        .catch(() => fetchFallbackIndividual());
+      return;
+    }
     cachedFetch(`${apiBase}/api/bootstrap?mw=${mw}&gw=800`, {
       onRevalidate: applyBootstrap,
-    }, 180000)
+    }, 30000)
       .then((r) => {
         if (!r.ok) throw new Error("bootstrap failed");
         return r.json();
@@ -143,7 +155,21 @@ const Home = () => {
   };
 
   useEffect(() => {
-    fetchBootstrap();
+    fetchBootstrap(false);
+    const onRefresh = () => fetchBootstrap(true);
+    const onStorage = (e) => {
+      if (e.key === "samikaran_testimonials_version" || e.key === "samikaran_media_version") {
+        fetchBootstrap(true);
+      }
+    };
+    window.addEventListener("samikaran:testimonials-updated", onRefresh);
+    window.addEventListener("samikaran:media-updated", onRefresh);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("samikaran:testimonials-updated", onRefresh);
+      window.removeEventListener("samikaran:media-updated", onRefresh);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const openModal = (event) => {
