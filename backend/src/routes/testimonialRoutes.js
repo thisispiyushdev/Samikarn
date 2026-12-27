@@ -1,20 +1,21 @@
-import { cacheMiddleware, clearCache } from '../middleware/cacheMiddleware.js';
+import { clearCache } from '../middleware/cacheMiddleware.js';
 import express from 'express';
-import { 
-  listTestimonials, 
+import {
+  listTestimonials,
   getTestimonialAvatar,
-  createTestimonial, 
-  updateTestimonial, 
-  deleteTestimonial 
+  createTestimonial,
+  updateTestimonial,
+  deleteTestimonial,
 } from '../controllers/testimonialController.js';
 import { requireAuth, verifyAdmin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.get('/', cacheMiddleware(300), listTestimonials);
+// Serve fresh DB list on GET /api/testimonials (avatars at /:id/avatar stay 1-year immutable cached)
+router.get('/', listTestimonials);
 router.get('/:id/avatar', getTestimonialAvatar);
-router.post('/', clearCache('/api/testimonials'), requireAuth, verifyAdmin, createTestimonial);
-router.put('/:id', clearCache('/api/testimonials'), requireAuth, verifyAdmin, updateTestimonial);
-router.delete('/:id', clearCache('/api/testimonials'), requireAuth, verifyAdmin, deleteTestimonial);
+router.post('/', requireAuth, verifyAdmin, clearCache('/api/testimonials'), createTestimonial);
+router.put('/:id', requireAuth, verifyAdmin, clearCache('/api/testimonials'), updateTestimonial);
+router.delete('/:id', requireAuth, verifyAdmin, clearCache('/api/testimonials'), deleteTestimonial);
 
 export default router;

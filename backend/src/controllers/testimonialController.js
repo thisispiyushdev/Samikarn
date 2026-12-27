@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import crypto from 'crypto';
 import { supabase } from '../config/supabase.js';
 import {
   bumpImageVersion,
@@ -18,7 +17,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const dataFilePath = path.join(__dirname, '../../data/testimonials.json');
 
-const readLocal = () => {
+const isSelfAvatarProxyUrl = (val, id) =>
+  typeof val === 'string' && val.includes(`/api/testimonials/${id}/avatar`);
+
+const isBlobUrl = (val) => typeof val === 'string' && val.startsWith('blob:');
+
+const readLocalFallback = () => {
   try {
     if (!fs.existsSync(dataFilePath)) return [];
     const data = fs.readFileSync(dataFilePath, 'utf8');
@@ -29,46 +33,20 @@ const readLocal = () => {
   }
 };
 
-const writeLocal = (data) => {
-  try {
-    const dir = path.dirname(dataFilePath);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(dataFilePath, JSON.stringify(data, null, 2));
-  } catch (err) {
-    console.error('Error writing testimonials.json', err);
-  }
-};
-
-const dedupeKey = (t) =>
-  `${String(t?.name || '').trim().toLowerCase()}::${String(t?.text || '').trim().slice(0, 40).toLowerCase()}`;
-
-// Merge Supabase rows (authoritative DB reviews) with local seed/fallback rows so NO review is ever lost
+// Supabase `public.testimonials` is the single source of truth so edits and deletes
+// NEVER resurrect stale seed rows from backend/data/testimonials.json.
 export const loadMergedTestimonials = async () => {
-  const localRows = readLocal();
-  let dbRows = [];
-  try {
-    const { data, error } = await supabase
-      .from('testimonials')
-      .select('id, name, role, text, avatar, is_active, created_at')
-      .order('created_at', { ascending: false });
-    if (!error && Array.isArray(data)) {
-      dbRows = data;
-    }
-  } catch {
-    dbRows = [];
+  const { data, error } = await supabase
+    .from('testimonials')
+    .select('id, name, role, text, avatar, is_active, created_at')
+    .order('created_at', { ascending: false });
+
+  if (!error && Array.isArray(data)) {
+    return data;
   }
 
-  const seen = new Set();
-  const merged = [];
-  // Keep local custom entries first (e.g. Piyush/Vivek Verma added while Supabase was commented out),
-  // then Supabase rows without duplicates
-  for (const row of [...dbRows, ...localRows]) {
-    const key = dedupeKey(row);
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    merged.push(row);
-  }
-  return merged;
+  console.error('Supabase testimonials fetch failed:', error?.message || error);
+  return [];
 };
 
 export const formatTestimonialsCompact = (rows, baseUrl) =>
@@ -83,8 +61,19 @@ export const formatTestimonialsCompact = (rows, baseUrl) =>
   });
 
 export const listTestimonials = async (req, res) => {
+  // Always serve fresh DB rows so edits/deletes show immediately on localhost & live site.
+  res.set('Cache-Control', 'no-store');
   try {
-    const testimonials = await loadMergedTestimonials();
+    const { data, error } = await supabase
+      .from('testimonials')
+      .select('id, name, role, text, avatar, is_active, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+
+    const testimonials = data || [];
     const isCompact = req.query.compact === '1' || req.query.format === 'urls';
     if (isCompact) {
       return res.json({
@@ -105,7 +94,6 @@ export const getTestimonialAvatar = async (req, res) => {
       return;
     }
 
-    // Check Supabase first (only 1 row!)
     let item = null;
     try {
       const { data } = await supabase
@@ -115,11 +103,11 @@ export const getTestimonialAvatar = async (req, res) => {
         .maybeSingle();
       if (data?.avatar) item = data;
     } catch {
-      // ignore and fall back to local
+      // fall through to local lookup only for legacy cached URLs
     }
 
     if (!item) {
-      const local = readLocal().find((t) => String(t.id) === String(id));
+      const local = readLocalFallback().find((t) => String(t.id) === String(id));
       if (local?.avatar) item = local;
     }
 
@@ -136,38 +124,42 @@ export const createTestimonial = async (req, res) => {
   try {
     const { name, role, text, avatar, is_active } = req.body;
 
-    if (!name || !text) {
+    if (!name?.trim() || !text?.trim()) {
       return res.status(400).json({ success: false, message: 'Name and text are required' });
     }
+    if (isBlobUrl(avatar)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Avatar image is still processing. Please wait a second and try again.',
+      });
+    }
 
-    const activeFlag = is_active !== undefined ? is_active : true;
+    const activeFlag = is_active !== undefined ? Boolean(is_active) : true;
     const { data, error } = await supabase
       .from('testimonials')
-      .insert([{ name, role: role || '', text, avatar: avatar || '', is_active: activeFlag }])
+      .insert([
+        {
+          name: name.trim(),
+          role: (role || '').trim(),
+          text: text.trim(),
+          avatar: avatar || '',
+          is_active: activeFlag,
+        },
+      ])
       .select()
       .single();
 
-    if (!error && data) {
-      bumpImageVersion('testimonial', data.id);
-      invalidateBootstrapSnapshot();
-      return res.status(201).json({ success: true, testimonial: data, message: 'Testimonial created successfully' });
+    if (error) {
+      return res.status(500).json({ success: false, message: error.message });
     }
 
-    const testimonials = readLocal();
-    const newTestimonial = {
-      id: crypto.randomUUID(),
-      name,
-      role: role || '',
-      text,
-      avatar: avatar || '',
-      is_active: activeFlag,
-      created_at: new Date().toISOString(),
-    };
-    testimonials.unshift(newTestimonial);
-    writeLocal(testimonials);
-    bumpImageVersion('testimonial', newTestimonial.id);
-
-    return res.status(201).json({ success: true, testimonial: newTestimonial, message: 'Testimonial created successfully' });
+    bumpImageVersion('testimonial', data.id);
+    invalidateBootstrapSnapshot();
+    return res.status(201).json({
+      success: true,
+      testimonial: data,
+      message: 'Testimonial created successfully',
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -178,29 +170,50 @@ export const updateTestimonial = async (req, res) => {
     const { id } = req.params;
     const { name, role, text, avatar, is_active } = req.body;
 
+    const updates = {};
+    if (name !== undefined) updates.name = String(name).trim();
+    if (role !== undefined) updates.role = String(role).trim();
+    if (text !== undefined) updates.text = String(text).trim();
+    if (is_active !== undefined) updates.is_active = Boolean(is_active);
+
+    if (avatar !== undefined) {
+      if (isBlobUrl(avatar)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Avatar image is still processing. Please wait a second and try again.',
+        });
+      }
+      // Never overwrite stored base64 avatar with the compact proxy URL itself
+      if (!isSelfAvatarProxyUrl(avatar, id)) {
+        updates.avatar = avatar || '';
+      }
+    }
+
     const { data, error } = await supabase
       .from('testimonials')
-      .update({ name, role, text, avatar, is_active })
+      .update(updates)
       .eq('id', id)
       .select()
       .maybeSingle();
 
-    clearImageCacheByPrefix(`testimonial_${id}_`);
-    bumpImageVersion('testimonial', id);
-    invalidateBootstrapSnapshot();
-
-    if (!error && data) {
-      return res.json({ success: true, testimonial: data, message: 'Testimonial updated successfully' });
+    if (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+    if (!data) {
+      return res.status(404).json({ success: false, message: 'Testimonial not found in database' });
     }
 
-    const testimonials = readLocal();
-    const index = testimonials.findIndex((t) => String(t.id) === String(id));
-    if (index === -1) return res.status(404).json({ success: false, message: 'Not found' });
+    if (updates.avatar !== undefined) {
+      clearImageCacheByPrefix(`testimonial_${id}_`);
+      bumpImageVersion('testimonial', id);
+    }
+    invalidateBootstrapSnapshot();
 
-    testimonials[index] = { ...testimonials[index], name, role, text, avatar, is_active };
-    writeLocal(testimonials);
-
-    return res.json({ success: true, testimonial: testimonials[index], message: 'Testimonial updated successfully' });
+    return res.json({
+      success: true,
+      testimonial: data,
+      message: 'Testimonial updated successfully',
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -209,15 +222,15 @@ export const updateTestimonial = async (req, res) => {
 export const deleteTestimonial = async (req, res) => {
   try {
     const { id } = req.params;
-    await supabase.from('testimonials').delete().eq('id', id);
-    const testimonials = readLocal();
-    const filtered = testimonials.filter((t) => String(t.id) !== String(id));
-    if (filtered.length !== testimonials.length) {
-      writeLocal(filtered);
+    const { error } = await supabase.from('testimonials').delete().eq('id', id);
+
+    if (error) {
+      return res.status(500).json({ success: false, message: error.message });
     }
+
     clearImageCacheByPrefix(`testimonial_${id}_`);
     invalidateBootstrapSnapshot();
-    return res.json({ success: true, message: 'Testimonial deleted successfully' });
+    return res.json({ success: true, message: 'Testimonial deleted from database' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

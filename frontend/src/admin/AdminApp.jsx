@@ -2855,38 +2855,65 @@ const TestimonialsAdmin = ({ showToast }) => {
 
   const load = async () => {
     try {
-      const res = await fetch(`${apiBase}/api/testimonials`);
+      const res = await fetch(`${apiBase}/api/testimonials?compact=1&t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (data.success) setItems(data.testimonials);
+      if (data.success) {
+        setItems(data.testimonials || []);
+      } else {
+        showToast(data.message || 'Failed to load testimonials', 'error');
+      }
     } catch (err) {
       showToast('Failed to load testimonials', 'error');
+    } finally {
+      setLoading(false);
     }
   };
   useEffect(()=>{ load(); },[]);
 
+  const broadcastTestimonialsUpdate = () => {
+    clearCachedFetch('/api/testimonials');
+    clearCachedFetch('/api/bootstrap');
+    try {
+      localStorage.setItem('samikaran_testimonials_version', String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new Event('samikaran:testimonials-updated'));
+  };
+
   const filteredItems = items.filter(t => 
-    t.name.toLowerCase().includes(search.toLowerCase()) || 
-    t.text.toLowerCase().includes(search.toLowerCase())
+    (t.name || '').toLowerCase().includes(search.toLowerCase()) || 
+    (t.text || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (typeof form.avatar === 'string' && form.avatar.startsWith('blob:')) {
+      showToast('Avatar image is still compressing — please wait a second and try again.', 'error');
+      return;
+    }
     setLoading(true);
     try {
+      const isProxyUrl = editingId && typeof form.avatar === 'string' && form.avatar.includes(`/api/testimonials/${editingId}/avatar`);
+      const payload = { ...form };
+      if (isProxyUrl) {
+        delete payload.avatar;
+      }
       const url = editingId ? `${apiBase}/api/testimonials/${editingId}` : `${apiBase}/api/testimonials`;
       const method = editingId ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
         method,
         headers:{ 'Content-Type':'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(form)
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.success) { 
+        broadcastTestimonialsUpdate();
         showToast(editingId ? 'Testimonial updated' : 'Testimonial added');
         setForm({ name:'', role:'', text:'', avatar:'', is_active: true }); 
         setEditingId(null);
-        load(); 
+        await load(); 
         setIsFormOpen(false);
       } else {
         showToast(data.message || 'Operation failed', 'error');
@@ -2925,9 +2952,12 @@ const TestimonialsAdmin = ({ showToast }) => {
       });
       const data = await res.json();
       if (data.success) {
-        showToast('Testimonial removed');
+        broadcastTestimonialsUpdate();
+        showToast('Testimonial deleted from database');
         setConfirmDelete({ open: false, id: null });
-        load();
+        await load();
+      } else {
+        showToast(data.message || 'Failed to delete testimonial', 'error');
       }
     } catch (err) {
       showToast('Failed to remove entry', 'error');
