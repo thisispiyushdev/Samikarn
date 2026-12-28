@@ -149,6 +149,7 @@ const EventPage = ({ forcedSlug = '' }) => {
   const [eventData, setEventData] = useState(DEFAULT_EVENT_DATA);
   const [notFound, setNotFound] = useState(false);
   const [activePhoto, setActivePhoto] = useState(null);
+  const [activeTrainer, setActiveTrainer] = useState(null);
   const [activeSection, setActiveSection] = useState('about');
   const [statusFilter, setStatusFilter] = useState('All');
   const [openFaq, setOpenFaq] = useState(0);
@@ -202,15 +203,18 @@ const EventPage = ({ forcedSlug = '' }) => {
     };
   }, [activeSlug]);
 
-  // Close lightbox on Escape key
+  // Close lightbox / trainer modal on Escape key
   useEffect(() => {
-    if (!activePhoto) return;
+    if (!activePhoto && !activeTrainer) return;
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setActivePhoto(null);
+      if (e.key === 'Escape') {
+        setActivePhoto(null);
+        setActiveTrainer(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePhoto]);
+  }, [activePhoto, activeTrainer]);
 
   const overviewItems = Array.isArray(eventData.overview) ? eventData.overview : [];
   const categories = Array.isArray(eventData.categories) ? eventData.categories : [];
@@ -619,7 +623,7 @@ const EventPage = ({ forcedSlug = '' }) => {
         className="sticky top-16 md:top-20 z-30 bg-[#f7f3ea]/95 backdrop-blur-sm border-b border-[#1c2414]/15"
       >
         <div className={`${shell} h-14 flex items-center justify-between gap-4`}>
-          <div className="flex items-center gap-5 lg:gap-7 overflow-x-auto no-scrollbar h-full">
+          <div className="flex-1 min-w-0 flex items-center gap-5 lg:gap-7 overflow-x-auto no-scrollbar h-full pr-2">
             {navItems.map((item) => {
               const isCurrent = activeSection === item.id;
               return (
@@ -981,8 +985,8 @@ const EventPage = ({ forcedSlug = '' }) => {
         </div>
       </section>
 
-      {/* 4. MEET OUR TRAINERS — Risograph Poster Lineup */}
-      <section id="trainers" className="scroll-mt-36 event-paper-canvas py-16 sm:py-20 lg:py-24 border-t border-[#1c2414]/15">
+      {/* 4. MEET OUR TRAINERS — Symmetrical Editorial Portrait Grid */}
+      <section id="trainers" className="scroll-mt-36 event-paper-canvas py-14 sm:py-20 lg:py-24 border-t border-[#1c2414]/15">
         <div className={shell}>
           <div className="grid lg:grid-cols-12 gap-6 items-end mb-10 sm:mb-12">
             <div className="lg:col-span-7">
@@ -1002,34 +1006,77 @@ const EventPage = ({ forcedSlug = '' }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-            {trainers.map((trainer, idx) => {
-              const poster = TRAINER_POSTERS[idx % TRAINER_POSTERS.length];
-              return (
-                <article key={idx} className="group flex flex-col">
-                  {/* Passport-size (4:5) graphic poster / portrait frame */}
-                  <div className="relative aspect-[4/5] overflow-hidden border-2 border-[#1c2414] transition-transform duration-200 group-hover:-translate-y-1 bg-[#2a3818]">
-                    <TrainerPortrait trainer={trainer} idx={idx} poster={poster} />
-                  </div>
+          {(() => {
+            const useFourCols = trainers.length % 4 === 0 || trainers.length >= 7;
+            const cardWidthCls = useFourCols
+              ? 'w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-1rem)] xl:w-[calc(25%-1.125rem)]'
+              : 'w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-1rem)]';
+            return (
+              <div className="flex flex-wrap justify-center items-stretch gap-4 sm:gap-5 lg:gap-6">
+                {trainers.map((trainer, idx) => {
+                  const poster = TRAINER_POSTERS[idx % TRAINER_POSTERS.length];
+                  const hasProfileDetails = Boolean(
+                    (trainer.bio && trainer.bio.trim().length > 0) ||
+                    (trainer.expertise && trainer.expertise.trim().length > 52)
+                  );
+                  return (
+                    <article
+                      key={`${trainer.name}-${idx}`}
+                      className={`group flex flex-row sm:flex-col bg-[#fffdf7] border-2 border-[#1c2414] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#1c2414] ${cardWidthCls}`}
+                    >
+                      {/* Uniform 4:5 Passport Portrait (full-height side thumb on mobile, stacked 4:5 on tablet/desktop) */}
+                      <div className="relative w-[112px] shrink-0 self-stretch min-h-[152px] sm:w-full sm:self-auto sm:min-h-0 sm:aspect-[4/5] overflow-hidden border-r-2 sm:border-r-0 sm:border-b-2 border-[#1c2414] bg-[#2a3818]">
+                        <TrainerPortrait trainer={trainer} idx={idx} poster={poster} />
+                      </div>
 
-                  {/* Clean typographic caption below portrait */}
-                  <div className="pt-3.5 flex-1">
-                    <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#1c2414] leading-snug">
-                      {trainer.name}
-                    </h3>
-                    <p className="font-mono-meta text-[11px] uppercase tracking-[0.06em] text-[#556b2f] font-semibold mt-1 leading-relaxed">
-                      {trainer.expertise}
-                    </p>
-                    {trainer.bio && (
-                      <p className="text-sm text-stone-700 mt-2 leading-relaxed">
-                        {trainer.bio}
-                      </p>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                      {/* Locked symmetrical content stack — every row shares identical baselines */}
+                        <div className="p-3.5 sm:p-5 flex-1 flex flex-col min-w-0">
+                        <div className="hidden sm:flex items-center justify-between gap-2 mb-2">
+                          <span className="font-mono-meta text-[10px] uppercase tracking-[0.18em] text-[#556b2f] font-semibold">
+                            SPK · {pad2(idx + 1)}
+                          </span>
+                          <span aria-hidden="true" className={`w-6 h-1 ${poster.accent}`} />
+                        </div>
+
+                        <h3 className="text-[1.02rem] sm:text-xl font-extrabold tracking-tight text-[#1c2414] leading-[1.25] line-clamp-1">
+                          {trainer.name}
+                        </h3>
+
+                        <p className="font-mono-meta text-[10px] sm:text-[11px] uppercase tracking-[0.06em] text-[#556b2f] font-semibold mt-1 sm:mt-1.5 leading-[1.45] line-clamp-2 min-h-[2.9em]">
+                          {trainer.expertise}
+                        </p>
+
+                        <div className="mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-[#1c2414]/15 flex-1 flex flex-col">
+                          <p className="text-[12.5px] sm:text-sm text-stone-700 leading-[1.55] line-clamp-3 sm:line-clamp-4 sm:min-h-[6.2em]">
+                            {trainer.bio || 'Workshop facilitator bringing practical guidance and hands-on learning to participants.'}
+                          </p>
+
+                          <div className="mt-auto pt-2.5 sm:pt-4 flex items-center justify-between gap-2">
+                            <span className="sm:hidden font-mono-meta text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">
+                              SPK · {pad2(idx + 1)}
+                            </span>
+                            <span className="hidden sm:inline font-mono-meta text-[10px] uppercase tracking-[0.14em] text-stone-500">
+                              Facilitator
+                            </span>
+                            {hasProfileDetails && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTrainer({ trainer, idx, poster })}
+                                className="inline-flex items-center gap-1 font-mono-meta text-[10px] sm:text-[11px] uppercase tracking-[0.08em] font-semibold text-[#1c2414] border-b border-[#1c2414] hover:text-[#ec5936] hover:border-[#ec5936] transition-colors cursor-pointer shrink-0"
+                              >
+                                <span>Full bio</span>
+                                <ArrowUpRight size={12} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           {eventData.trainersNote && (
             <div className="mt-10 sm:mt-12 border-y-2 border-[#1c2414] bg-[#fceae5] px-5 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1636,6 +1683,70 @@ const EventPage = ({ forcedSlug = '' }) => {
           </div>
         </div>
       </div>
+
+      {/* Trainer Full Bio Modal */}
+      <AnimatePresence>
+        {activeTrainer && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setActiveTrainer(null)}
+            className="fixed inset-0 z-[9999] bg-[#12180d]/90 flex items-center justify-center p-4 sm:p-6"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="trainer-modal-name"
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-[#f7f3ea] text-[#1c2414] border-2 border-[#1c2414] event-stamp-shadow-yellow grid sm:grid-cols-12"
+            >
+              <button
+                type="button"
+                aria-label="Close trainer profile"
+                onClick={() => setActiveTrainer(null)}
+                className="absolute top-3 right-3 z-10 w-9 h-9 bg-[#1c2414] text-[#fada78] hover:bg-[#ec5936] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+
+              <div className="sm:col-span-5 bg-[#2a3818] border-b-2 sm:border-b-0 sm:border-r-2 border-[#1c2414]">
+                <div className="aspect-[4/5] w-full max-w-[260px] sm:max-w-none mx-auto overflow-hidden">
+                  <TrainerPortrait
+                    trainer={activeTrainer.trainer}
+                    idx={activeTrainer.idx}
+                    poster={activeTrainer.poster}
+                  />
+                </div>
+              </div>
+
+              <div className="sm:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+                <p className="font-mono-meta text-[11px] uppercase tracking-[0.2em] text-[#556b2f] font-semibold mb-2">
+                  SPK · {pad2(activeTrainer.idx + 1)} / {eventData.title}
+                </p>
+                <h3
+                  id="trainer-modal-name"
+                  className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1c2414] leading-tight pr-8"
+                >
+                  {activeTrainer.trainer.name}
+                </h3>
+                <p className="font-mono-meta text-xs uppercase tracking-[0.06em] text-[#556b2f] font-semibold mt-2 leading-relaxed border-b border-[#1c2414]/15 pb-4">
+                  {activeTrainer.trainer.expertise}
+                </p>
+                {activeTrainer.trainer.bio && (
+                  <p className="text-sm sm:text-base text-stone-800 leading-[1.7] mt-4">
+                    {activeTrainer.trainer.bio}
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Photo Lightbox */}
       <AnimatePresence>
