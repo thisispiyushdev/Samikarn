@@ -1006,77 +1006,69 @@ const EventPage = ({ forcedSlug = '' }) => {
             </p>
           </div>
 
-          {(() => {
-            const useFourCols = trainers.length % 4 === 0 || trainers.length >= 7;
-            const cardWidthCls = useFourCols
-              ? 'w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-1rem)] xl:w-[calc(25%-1.125rem)]'
-              : 'w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-1rem)]';
-            return (
-              <div className="flex flex-wrap justify-center items-stretch gap-4 sm:gap-5 lg:gap-6">
-                {trainers.map((trainer, idx) => {
-                  const poster = TRAINER_POSTERS[idx % TRAINER_POSTERS.length];
-                  const hasProfileDetails = Boolean(
-                    (trainer.bio && trainer.bio.trim().length > 0) ||
-                    (trainer.expertise && trainer.expertise.trim().length > 52)
-                  );
-                  return (
-                    <article
-                      key={`${trainer.name}-${idx}`}
-                      className={`group flex flex-row sm:flex-col bg-[#fffdf7] border-2 border-[#1c2414] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#1c2414] ${cardWidthCls}`}
-                    >
-                      {/* Uniform 4:5 Passport Portrait (full-height side thumb on mobile, stacked 4:5 on tablet/desktop) */}
-                      <div className="relative w-[112px] shrink-0 self-stretch min-h-[152px] sm:w-full sm:self-auto sm:min-h-0 sm:aspect-[4/5] overflow-hidden border-r-2 sm:border-r-0 sm:border-b-2 border-[#1c2414] bg-[#2a3818]">
-                        <TrainerPortrait trainer={trainer} idx={idx} poster={poster} />
+          <div className="flex flex-wrap justify-center items-stretch gap-4 sm:gap-5">
+            {trainers.map((trainer, idx) => {
+              const poster = TRAINER_POSTERS[idx % TRAINER_POSTERS.length];
+              const hasProfileDetails = Boolean(
+                (trainer.bio && trainer.bio.trim().length > 0) ||
+                (trainer.expertise && trainer.expertise.trim().length > 52)
+              );
+              return (
+                <article
+                  key={`${trainer.name}-${idx}`}
+                  className="group flex flex-row sm:flex-col w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(25%-0.9375rem)] bg-[#fffdf7] border-2 border-[#1c2414] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#1c2414]"
+                >
+                  {/* Uniform 4:5 Passport Portrait (compact side thumb on mobile, 4-per-row portrait on desktop) */}
+                  <div className="relative w-[112px] shrink-0 self-stretch min-h-[152px] sm:w-full sm:self-auto sm:min-h-0 sm:aspect-[4/5] overflow-hidden border-r-2 sm:border-r-0 sm:border-b-2 border-[#1c2414] bg-[#2a3818]">
+                    <TrainerPortrait trainer={trainer} idx={idx} poster={poster} />
+                  </div>
+
+                  {/* Locked symmetrical content stack — every row shares identical baselines */}
+                  <div className="p-3.5 sm:p-4 xl:p-5 flex-1 flex flex-col min-w-0">
+                    <div className="hidden sm:flex items-center justify-between gap-2 mb-1.5">
+                      <span className="font-mono-meta text-[10px] uppercase tracking-[0.18em] text-[#556b2f] font-semibold">
+                        SPK · {pad2(idx + 1)}
+                      </span>
+                      <span aria-hidden="true" className={`w-5 h-1 ${poster.accent}`} />
+                    </div>
+
+                    <h3 className="text-[1.02rem] sm:text-lg font-extrabold tracking-tight text-[#1c2414] leading-[1.25] line-clamp-1">
+                      {trainer.name}
+                    </h3>
+
+                    <p className="font-mono-meta text-[10px] sm:text-[10.5px] uppercase tracking-[0.05em] text-[#556b2f] font-semibold mt-1 leading-[1.45] line-clamp-2 min-h-[2.9em]">
+                      {trainer.expertise}
+                    </p>
+
+                    <div className="mt-2.5 pt-2.5 border-t border-[#1c2414]/15 flex-1 flex flex-col">
+                      <p className="text-[12.5px] sm:text-[13px] text-stone-700 leading-[1.55] line-clamp-3 sm:min-h-[4.65em]">
+                        {trainer.bio || 'Workshop facilitator bringing practical guidance and hands-on learning to participants.'}
+                      </p>
+
+                      <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+                        <span className="sm:hidden font-mono-meta text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">
+                          SPK · {pad2(idx + 1)}
+                        </span>
+                        <span className="hidden sm:inline font-mono-meta text-[10px] uppercase tracking-[0.14em] text-stone-500">
+                          Facilitator
+                        </span>
+                        {hasProfileDetails && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTrainer({ trainer, idx, poster })}
+                            className="inline-flex items-center gap-1 font-mono-meta text-[10px] sm:text-[11px] uppercase tracking-[0.08em] font-semibold text-[#1c2414] border-b border-[#1c2414] hover:text-[#ec5936] hover:border-[#ec5936] transition-colors cursor-pointer shrink-0"
+                          >
+                            <span>Full bio</span>
+                            <ArrowUpRight size={12} aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
-
-                      {/* Locked symmetrical content stack — every row shares identical baselines */}
-                        <div className="p-3.5 sm:p-5 flex-1 flex flex-col min-w-0">
-                        <div className="hidden sm:flex items-center justify-between gap-2 mb-2">
-                          <span className="font-mono-meta text-[10px] uppercase tracking-[0.18em] text-[#556b2f] font-semibold">
-                            SPK · {pad2(idx + 1)}
-                          </span>
-                          <span aria-hidden="true" className={`w-6 h-1 ${poster.accent}`} />
-                        </div>
-
-                        <h3 className="text-[1.02rem] sm:text-xl font-extrabold tracking-tight text-[#1c2414] leading-[1.25] line-clamp-1">
-                          {trainer.name}
-                        </h3>
-
-                        <p className="font-mono-meta text-[10px] sm:text-[11px] uppercase tracking-[0.06em] text-[#556b2f] font-semibold mt-1 sm:mt-1.5 leading-[1.45] line-clamp-2 min-h-[2.9em]">
-                          {trainer.expertise}
-                        </p>
-
-                        <div className="mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-[#1c2414]/15 flex-1 flex flex-col">
-                          <p className="text-[12.5px] sm:text-sm text-stone-700 leading-[1.55] line-clamp-3 sm:line-clamp-4 sm:min-h-[6.2em]">
-                            {trainer.bio || 'Workshop facilitator bringing practical guidance and hands-on learning to participants.'}
-                          </p>
-
-                          <div className="mt-auto pt-2.5 sm:pt-4 flex items-center justify-between gap-2">
-                            <span className="sm:hidden font-mono-meta text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">
-                              SPK · {pad2(idx + 1)}
-                            </span>
-                            <span className="hidden sm:inline font-mono-meta text-[10px] uppercase tracking-[0.14em] text-stone-500">
-                              Facilitator
-                            </span>
-                            {hasProfileDetails && (
-                              <button
-                                type="button"
-                                onClick={() => setActiveTrainer({ trainer, idx, poster })}
-                                className="inline-flex items-center gap-1 font-mono-meta text-[10px] sm:text-[11px] uppercase tracking-[0.08em] font-semibold text-[#1c2414] border-b border-[#1c2414] hover:text-[#ec5936] hover:border-[#ec5936] transition-colors cursor-pointer shrink-0"
-                              >
-                                <span>Full bio</span>
-                                <ArrowUpRight size={12} aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            );
-          })()}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
 
           {eventData.trainersNote && (
             <div className="mt-10 sm:mt-12 border-y-2 border-[#1c2414] bg-[#fceae5] px-5 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
