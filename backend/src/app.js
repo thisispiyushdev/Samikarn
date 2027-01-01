@@ -18,6 +18,7 @@ import causeRoutes from './routes/causeRoutes.js';
 import galleryRoutes from './routes/galleryRoutes.js';
 import bootstrapRoutes from './routes/bootstrapRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
+import healthRoutes from './routes/healthRoutes.js';
 const app = express();
 
 // Trust the proxy (Render, Vercel, etc) for express-rate-limit
@@ -48,22 +49,22 @@ const apiLimiter = rateLimit({
   message: { success: false, message: 'Too many requests created from this IP, please try again after 15 minutes' }
 });
 
-// Apply the rate limiting middleware to API calls only
-app.use('/api', apiLimiter);
-
 // Middleware
 app.use(cors({
   origin: process.env.FRONTEND_URL || '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   credentials: true
 }));
+
+// Health Check Routes (mounted BEFORE apiLimiter so uptime monitors are never rate-limited)
+app.use('/api/health', healthRoutes);
+app.use('/health', healthRoutes);
+
+// Apply the rate limiting middleware to API calls only
+app.use('/api', apiLimiter);
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-
-// Basic Health Check Route
-app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', message: 'Server is healthy' });
-});
 
 // Routes
 const mountRoutes = (prefix = '') => {
